@@ -1,13 +1,14 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowRight, BarChart3, CheckCircle2, ShieldCheck, Store } from "lucide-react";
+
 import sellerCharacter from "@/assets/digimartcherecter/happyjum.png";
-import { useCurrentUser } from "@/hooks/use-current-user";
-import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { Navbar } from "@/components/layout/navbar";
+import { useCurrentUser } from "@/hooks/use-current-user";
 
 const STEPS = [
   {
@@ -99,13 +100,13 @@ export default function BecomeSellerPage() {
           </div>
 
           <div className="flex items-center justify-center lg:col-span-5">
-            <div className="glass-panel rounded-3xl p-8">
+            <div className="">
               <Image
                 src={sellerCharacter}
                 alt="Become a Seller"
                 width={320}
                 height={320}
-                className="h-64 w-auto object-contain"
+                className="h-124 w-auto object-contain"
                 priority
               />
             </div>

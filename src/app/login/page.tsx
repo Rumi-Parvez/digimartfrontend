@@ -3,16 +3,17 @@
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import loginCharacter from "@/assets/digimartcherecter/happywithyou.png";
+import { z } from "zod";
+
+import loginCharacter from "@/assets/digimartcherecter/cute.png";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { signIn } from "@/lib/auth-client";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { signIn } from "@/lib/auth-client";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address"),

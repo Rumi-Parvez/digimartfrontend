@@ -5,10 +5,11 @@ import Image, { StaticImageData } from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { signIn } from "@/lib/auth-client";
-import { useCurrentUser } from "@/hooks/use-current-user";
-import { Navbar } from "@/components/layout/navbar";
+
 import { Footer } from "@/components/layout/footer";
+import { Navbar } from "@/components/layout/navbar";
+import { useCurrentUser } from "@/hooks/use-current-user";
+import { signIn } from "@/lib/auth-client";
 
 interface AuthShellProps {
   title: string;
@@ -135,7 +136,7 @@ export function AuthShell({
             alt="DigiMart Character"
             width={440}
             height={440}
-            className="h-auto max-h-[440px] w-full max-w-[440px] object-contain"
+            className="h-auto max-h-[540px] w-full max-w-[440px] object-contain"
             priority
           />
         </div>
