@@ -1,0 +1,46 @@
+import axios, { AxiosError } from "axios";
+
+export const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
+).replace(/\/$/, "");
+
+export const api = axios.create({
+  baseURL: API_BASE_URL,
+  withCredentials: true,
+  headers: {
+    "Content-Type": "application/json",
+  },
+});
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrev: boolean;
+  unreadCount?: number;
+}
+
+export interface ApiResponse<T = unknown> {
+  success: boolean;
+  message: string;
+  data: T;
+  meta?: PaginationMeta;
+}
+
+export function getErrorMessage(err: unknown, fallback = "Something went wrong"): string {
+  if (err instanceof AxiosError) {
+    const data = err.response?.data as
+      | { message?: string; error?: { message?: string }; details?: Array<{ message?: string }> }
+      | undefined;
+    if (data?.details?.length && data.details[0]?.message) {
+      return data.details[0].message;
+    }
+    if (data?.message) return data.message;
+    if (data?.error?.message) return data.error.message;
+    if (err.message) return err.message;
+  }
+  if (err instanceof Error) return err.message;
+  return fallback;
+}
