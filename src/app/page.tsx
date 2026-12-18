@@ -18,8 +18,9 @@ export default function HomePage() {
       <Navbar />
       <main className="flex flex-1 flex-col">
         <HeroSection />
-        <TrendingRecentSection />
+        
         <CategoriesSection />
+        <TrendingRecentSection />
         <WhyChooseSection />
         
         <ToolsMarqueeSection />

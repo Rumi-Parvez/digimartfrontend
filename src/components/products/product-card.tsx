@@ -1,15 +1,16 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Bookmark, Package, ShoppingCart, Star } from "lucide-react";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
+
 import defaultAvatar from "@/assets/digimartcherecter/smile-happy.png";
-import { api, getErrorMessage } from "@/lib/api";
 import { useCurrentUser } from "@/hooks/use-current-user";
+import { api, getErrorMessage } from "@/lib/api";
 
 export interface ProductCardData {
   id: string;
@@ -179,13 +180,13 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                   Free
                 </span>
               ) : (
-                <span className="whitespace-nowrap text-lg font-extrabold text-black">
+                <span className="whitespace-nowrap text-sm font-extrabold text-black">
                   ${product.price.toFixed(2)}
                 </span>
               )}
               {hasDiscount && (
                 <span className="whitespace-nowrap text-xs text-neutral-400 line-through">
-                  ${product.regularPrice.toFixed(2)}
+                  ${product.regularPrice.toFixed(0)}
                 </span>
               )}
             </div>
