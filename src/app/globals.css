@@ -93,6 +93,7 @@
     background-color: #ffffff;
     color: #0a0a0a;
     overflow-x: clip;
+    scroll-behavior: smooth;
     -webkit-user-select: none;
     -moz-user-select: none;
     -ms-user-select: none;

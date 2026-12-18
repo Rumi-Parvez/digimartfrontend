@@ -52,7 +52,7 @@ export function InfoDocLayout({
     <div className="flex min-h-screen flex-col bg-white text-[#0a0a0a]">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 lg:py-14">
+      <main className="w-full flex-1 px-5 py-10 sm:px-8 lg:px-12 lg:py-14 xl:px-16">
         {/* Breadcrumb matching reference layout */}
         <nav
           aria-label="Breadcrumb"

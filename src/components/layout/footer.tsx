@@ -118,7 +118,7 @@ export function Footer() {
   return (
     <footer className="w-full overflow-hidden border-t border-neutral-200 bg-white text-[#0a0a0a]">
 
-      <div className="mx-auto max-w-[1600px] px-5 pt-14 sm:px-8 md:pt-16 lg:px-12">
+      <div className="w-full px-5 pt-14 sm:px-8 md:pt-16 lg:px-12 xl:px-16">
 
         {/* Brand */}
         <Link href="/" className="flex shrink-0 items-center focus:outline-none">

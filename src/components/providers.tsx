@@ -2,7 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "framer-motion";
 import { Toaster } from "sonner";
+import { ScrollProgressBar } from "@/components/shared/motion-reveal";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -62,19 +64,22 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {children}
-      <Toaster
-        position="top-right"
-        richColors
-        toastOptions={{
-          style: {
-            background: "#ffffff",
-            color: "#0a0a0a",
-            border: "1px solid #e5e5e5",
-            boxShadow: "none",
-          },
-        }}
-      />
+      <MotionConfig reducedMotion="user">
+        <ScrollProgressBar />
+        {children}
+        <Toaster
+          position="top-right"
+          richColors
+          toastOptions={{
+            style: {
+              background: "#ffffff",
+              color: "#0a0a0a",
+              border: "1px solid #e5e5e5",
+              boxShadow: "none",
+            },
+          }}
+        />
+      </MotionConfig>
     </QueryClientProvider>
   );
 }

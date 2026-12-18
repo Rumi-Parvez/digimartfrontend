@@ -174,9 +174,15 @@ export function ProductCard({ product }: { product: ProductCardData }) {
 
           <div className="flex items-center justify-between">
             <div className="flex items-baseline gap-2">
-              <span className="text-lg font-extrabold text-black">
-                ${product.price.toFixed(2)}
-              </span>
+              {product.price === 0 ? (
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wide text-emerald-700 border border-emerald-200">
+                  Free
+                </span>
+              ) : (
+                <span className="text-lg font-extrabold text-black">
+                  ${product.price.toFixed(2)}
+                </span>
+              )}
               {hasDiscount && (
                 <span className="text-xs text-neutral-400 line-through">
                   ${product.regularPrice.toFixed(2)}

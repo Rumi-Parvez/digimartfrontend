@@ -114,7 +114,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-neutral-200 bg-white/95 backdrop-blur-xl">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+      <div className="w-full px-5 sm:px-8 lg:px-12 xl:px-16">
         <div className="relative flex h-[72px] items-center justify-between gap-4">
           <Link href="/" className="flex shrink-0 items-center focus:outline-none">
             <Image

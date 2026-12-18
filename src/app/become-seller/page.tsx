@@ -40,7 +40,7 @@ export default function BecomeSellerPage() {
     <div className="flex min-h-screen flex-col bg-white text-[#0a0a0a]">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6">
+      <main className="w-full flex-1 px-5 py-12 sm:px-8 lg:px-12 xl:px-16">
         <div className="grid items-center gap-10 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ed6507]/30 bg-[#ed6507]/10 px-3 py-1 text-xs font-bold text-[#ed6507]">

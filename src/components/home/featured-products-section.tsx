@@ -5,30 +5,33 @@ import Link from "next/link";
 import { ArrowUpRight, Package } from "lucide-react";
 import { useHomeData } from "@/hooks/use-home-data";
 import { ProductCard } from "@/components/products/product-card";
+import { MotionReveal } from "@/components/shared/motion-reveal";
 
 export function FeaturedProductsSection() {
   const { data, isLoading } = useHomeData();
   const featured = data?.featured || [];
 
   return (
-    <section id="marketplace" className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-[#ed6507]">
-            Curated Picks
-          </span>
-          <h2 className="mt-1 text-2xl font-bold tracking-tight text-black sm:text-3xl">
-            Featured Digital Assets
-          </h2>
+    <section id="marketplace" className="w-full px-5 py-14 sm:px-8 lg:px-12 xl:px-16">
+      <MotionReveal>
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#ed6507]">
+              Curated Picks
+            </span>
+            <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-black sm:text-3xl">
+              Featured Digital Assets
+            </h2>
+          </div>
+          <Link
+            href="/products"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-[#ed6507] hover:underline"
+          >
+            <span>Explore marketplace</span>
+            <ArrowUpRight className="h-4 w-4" />
+          </Link>
         </div>
-        <Link
-          href="/products"
-          className="inline-flex items-center gap-1 text-sm font-semibold text-[#ed6507] hover:underline"
-        >
-          <span>Explore marketplace</span>
-          <ArrowUpRight className="h-4 w-4" />
-        </Link>
-      </div>
+      </MotionReveal>
 
       {isLoading ? (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -45,17 +48,13 @@ export function FeaturedProductsSection() {
           <p className="mt-1 text-xs text-neutral-500">
             Be the first creator to publish a digital product on DigiMart.
           </p>
-          <Link
-            href="/become-seller"
-            className="mt-4 rounded-full bg-[#ed6507] px-4 py-2 text-xs font-semibold text-white hover:bg-[#d95804]"
-          >
-            Become a Seller
-          </Link>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {featured.slice(0, 6).map((p) => (
-            <ProductCard key={p.id} product={p} />
+          {featured.slice(0, 6).map((p, idx) => (
+            <MotionReveal key={p.id} delay={idx * 0.05}>
+              <ProductCard product={p} />
+            </MotionReveal>
           ))}
         </div>
       )}

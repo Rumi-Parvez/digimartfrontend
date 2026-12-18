@@ -42,6 +42,10 @@ interface ProductItem {
   createdAt: string;
 }
 
+const FALLBACK_FILE_TYPES = [
+  "zip", "fig", "pdf", "psd", "ai", "sketch", "xd", "epub", "mp3", "mp4", "ttf", "otf", "other",
+];
+
 export default function AdminProductsPage() {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState("");
@@ -52,11 +56,12 @@ export default function AdminProductsPage() {
   const [rejectReason, setRejectReason] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ProductItem | null>(null);
 
-  // Create form state
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState("UI Kits");
-  const [newFileType, setNewFileType] = useState("ZIP");
+  const [newFileType, setNewFileType] = useState("zip");
   const [newPrice, setNewPrice] = useState("29");
+  const [newThumbnail, setNewThumbnail] = useState("");
+  const [newDigitalUrl, setNewDigitalUrl] = useState("");
   const [newShortDesc, setNewShortDesc] = useState("");
   const [newFullDesc, setNewFullDesc] = useState("");
 
@@ -79,21 +84,33 @@ export default function AdminProductsPage() {
     },
   });
 
+  const fileTypesQuery = useQuery({
+    queryKey: ["public", "file-types"],
+    queryFn: async () => {
+      const res = await api.get<ApiResponse<{ fileTypes: string[] }>>("/file-types");
+      return res.data.data.fileTypes;
+    },
+  });
+
   const createMutation = useMutation({
     mutationFn: async () => {
       const res = await api.post("/seller/products", {
-        name: newName,
+        name: newName.trim(),
         category: newCategory,
-        fileType: newFileType,
+        fileType: newFileType.toLowerCase(),
         regularPrice: Number(newPrice),
-        shortDescription: newShortDesc,
-        fullDescription: newFullDesc || newShortDesc,
+        thumbnail: newThumbnail.trim(),
+        digitalFileUrl: newDigitalUrl.trim(),
+        shortDescription: newShortDesc.trim(),
+        fullDescription: (newFullDesc || newShortDesc).trim(),
       });
       return res.data;
     },
     onSuccess: () => {
       toast.success("Product created");
       setNewName("");
+      setNewThumbnail("");
+      setNewDigitalUrl("");
       setNewShortDesc("");
       setNewFullDesc("");
       setMode("moderate");
@@ -147,7 +164,7 @@ export default function AdminProductsPage() {
     <DashboardShell
       allowedRoles={["admin"]}
       title="Products Management"
-      subtitle="Full admin control: create, approve, reject, archive, or delete products inline"
+      subtitle="Full admin control: create via file links, approve, reject, archive, or delete inline"
     >
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Left: Table */}
@@ -235,7 +252,7 @@ export default function AdminProductsPage() {
                       <td className="py-3">
                         <p className="font-semibold text-black">{p.name}</p>
                         <p className="text-[11px] text-neutral-400">
-                          {p.category} · {p.fileType}
+                          {p.category} · {p.fileType.toUpperCase()}
                         </p>
                       </td>
                       <td className="py-3 text-neutral-700">{p.sellerName}</td>
@@ -287,7 +304,7 @@ export default function AdminProductsPage() {
                 e.preventDefault();
                 createMutation.mutate();
               }}
-              className="space-y-3.5"
+              className="space-y-3"
             >
               <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
                 <h3 className="text-base font-bold text-black">Create Product</h3>
@@ -304,20 +321,21 @@ export default function AdminProductsPage() {
                 <Label className="text-xs font-semibold">Product Name</Label>
                 <Input
                   required
+                  minLength={3}
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="SaaS Admin UI Kit"
-                  className="h-10 rounded-xl border-neutral-200 bg-white text-sm"
+                  className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div className="space-y-1">
                   <Label className="text-xs font-semibold">Category</Label>
                   <select
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-neutral-200 bg-white px-3 text-xs font-medium text-black"
+                    className="h-9 w-full rounded-xl border border-neutral-200 bg-white px-2.5 text-xs font-medium text-black"
                   >
                     {(categoriesQuery.data || ["UI Kits", "Website Templates", "Source Code", "E-books"]).map(
                       (c) => (
@@ -338,19 +356,47 @@ export default function AdminProductsPage() {
                     step="0.01"
                     value={newPrice}
                     onChange={(e) => setNewPrice(e.target.value)}
-                    className="h-10 rounded-xl border-neutral-200 bg-white text-sm"
+                    className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
                 <Label className="text-xs font-semibold">File Type</Label>
-                <Input
-                  required
+                <select
                   value={newFileType}
                   onChange={(e) => setNewFileType(e.target.value)}
-                  placeholder="ZIP, FIG, PDF"
-                  className="h-10 rounded-xl border-neutral-200 bg-white text-sm"
+                  className="h-9 w-full rounded-xl border border-neutral-200 bg-white px-2.5 text-xs font-medium uppercase text-black"
+                >
+                  {(fileTypesQuery.data || FALLBACK_FILE_TYPES).map((ft) => (
+                    <option key={ft} value={ft}>
+                      {ft.toUpperCase()}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Thumbnail URL</Label>
+                <Input
+                  required
+                  type="url"
+                  value={newThumbnail}
+                  onChange={(e) => setNewThumbnail(e.target.value)}
+                  placeholder="https://images.unsplash.com/..."
+                  className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Digital File Link</Label>
+                <Input
+                  required
+                  type="url"
+                  value={newDigitalUrl}
+                  onChange={(e) => setNewDigitalUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
                 />
               </div>
 
@@ -358,6 +404,7 @@ export default function AdminProductsPage() {
                 <Label className="text-xs font-semibold">Short Description</Label>
                 <Textarea
                   required
+                  minLength={10}
                   rows={2}
                   value={newShortDesc}
                   onChange={(e) => setNewShortDesc(e.target.value)}
@@ -369,6 +416,8 @@ export default function AdminProductsPage() {
               <div className="space-y-1">
                 <Label className="text-xs font-semibold">Full Description</Label>
                 <Textarea
+                  required
+                  minLength={20}
                   rows={3}
                   value={newFullDesc}
                   onChange={(e) => setNewFullDesc(e.target.value)}
@@ -395,7 +444,7 @@ export default function AdminProductsPage() {
               <Package className="mb-3 h-8 w-8 text-neutral-300" />
               <p className="text-sm font-semibold text-black">Select or Add a Product</p>
               <p className="mt-1 max-w-[220px] text-xs text-neutral-500">
-                Click any product row to moderate inline, or click &ldquo;Add Product&rdquo; to create a new listing.
+                Click any product row to moderate inline, or click &ldquo;Add Product&rdquo; to create a new listing via links.
               </p>
             </div>
           ) : (

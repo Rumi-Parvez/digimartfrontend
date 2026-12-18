@@ -36,8 +36,8 @@ function CheckoutContent() {
   const order = orderQuery.data;
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-14 sm:px-6">
-      <div className="glass-panel rounded-3xl p-6 sm:p-10 space-y-6">
+    <main className="w-full flex-1 px-5 py-14 sm:px-8 lg:px-12 xl:px-16">
+      <div className="mx-auto max-w-3xl rounded-2xl border border-neutral-200 bg-white p-6 sm:p-10 space-y-6">
         <div className="flex items-start justify-between gap-4 border-b border-neutral-200 pb-5">
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
@@ -96,9 +96,17 @@ function CheckoutContent() {
         )}
 
         <div className="flex flex-wrap gap-3 pt-2">
+          {order && (
+            <Link
+              href={`/payment?orderId=${encodeURIComponent(order.orderId)}`}
+              className="rounded-full bg-[#ed6507] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#d95804]"
+            >
+              Proceed to Payment
+            </Link>
+          )}
           <Link
             href="/dashboard/buyer/purchases"
-            className="rounded-full bg-[#ed6507] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#d95804]"
+            className="rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-neutral-50"
           >
             View My Purchases
           </Link>

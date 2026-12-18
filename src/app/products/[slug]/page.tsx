@@ -7,12 +7,16 @@ import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  ArrowRight,
   Bookmark,
+  Check,
   CheckCircle2,
+  ChevronRight,
   FileType,
+  HardDrive,
   Loader2,
   Package,
-  ShoppingBag,
+  ShieldCheck,
   ShoppingCart,
   Star,
 } from "lucide-react";
@@ -23,6 +27,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { CopyButton } from "@/components/shared/copy-button";
+import { MotionReveal } from "@/components/shared/motion-reveal";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
@@ -133,9 +138,9 @@ export default function ProductDetailPage() {
       return res.data.data;
     },
     onSuccess: (order) => {
-      toast.success(`Order ${order?.orderId || ""} created as pending`);
+      toast.success(`Order ${order?.orderId || ""} created`);
       void queryClient.invalidateQueries({ queryKey: ["buyer", "purchases"] });
-      router.push(`/checkout?orderId=${encodeURIComponent(order?.orderId || "")}`);
+      router.push(`/payment?orderId=${encodeURIComponent(order?.orderId || "")}`);
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -175,218 +180,305 @@ export default function ProductDetailPage() {
       )
     : [];
   const mainImage = activeImage || gallery[0] || null;
+  const hasDiscount =
+    product &&
+    typeof product.discountPrice === "number" &&
+    product.discountPrice >= 0 &&
+    product.discountPrice < product.regularPrice;
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-[#0a0a0a]">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6">
-        <div className="mb-6 flex items-center gap-2 text-xs text-neutral-500">
-          <Link
-            href="/products"
-            className="inline-flex items-center gap-1 font-semibold text-neutral-700 hover:text-[#ed6507]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Explore Products</span>
+      <main className="w-full flex-1 px-5 py-8 sm:px-8 lg:px-12 lg:py-12 xl:px-16">
+        {/* Clean SaaS Breadcrumb */}
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-8 flex flex-wrap items-center gap-2 text-xs text-neutral-500"
+        >
+          <Link href="/" className="hover:text-black">
+            Home
           </Link>
-          <span>/</span>
-          <span className="truncate text-black">{product?.name || slug}</span>
-        </div>
+          <ChevronRight className="h-3.5 w-3.5 text-neutral-300" />
+          <Link href="/products" className="hover:text-black">
+            Marketplace
+          </Link>
+          {product?.category && (
+            <>
+              <ChevronRight className="h-3.5 w-3.5 text-neutral-300" />
+              <Link
+                href={`/products?category=${encodeURIComponent(product.category)}`}
+                className="hover:text-black"
+              >
+                {product.category}
+              </Link>
+            </>
+          )}
+          <ChevronRight className="h-3.5 w-3.5 text-neutral-300" />
+          <span className="truncate font-medium text-black">
+            {product?.name || slug}
+          </span>
+        </nav>
 
         {productQuery.isLoading ? (
-          <div className="grid gap-8 lg:grid-cols-12">
-            <div className="h-96 animate-pulse rounded-3xl bg-neutral-100 lg:col-span-7" />
-            <div className="h-96 animate-pulse rounded-3xl bg-neutral-100 lg:col-span-5" />
+          <div className="grid gap-10 lg:grid-cols-12">
+            <div className="h-[460px] animate-pulse rounded-2xl bg-neutral-100 lg:col-span-8" />
+            <div className="h-[460px] animate-pulse rounded-2xl bg-neutral-100 lg:col-span-4" />
           </div>
         ) : productQuery.isError || !product ? (
-          <div className="glass-panel rounded-3xl p-14 text-center">
+          <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-20 text-center">
             <Package className="mx-auto mb-3 h-10 w-10 text-neutral-300" />
-            <h1 className="text-xl font-bold text-black">Product Not Found</h1>
-            <p className="mt-1 text-sm text-neutral-500">
-              This digital asset is unavailable or has not been approved yet.
+            <h1 className="text-xl font-bold text-black">Asset Not Found</h1>
+            <p className="mt-1.5 text-sm text-neutral-500">
+              This digital asset is unavailable or pending review.
             </p>
             <Link
               href="/products"
-              className="mt-5 inline-flex rounded-full bg-[#ed6507] px-5 py-2.5 text-xs font-semibold text-white"
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#0a0a0a] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#ed6507]"
             >
-              Browse Marketplace
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to Marketplace</span>
             </Link>
           </div>
         ) : (
-          <div className="space-y-12">
-            {/* Top Grid */}
-            <div className="grid gap-8 lg:grid-cols-12">
-              {/* Left: Gallery & Description */}
-              <div className="space-y-6 lg:col-span-7">
-                <div className="glass-panel overflow-hidden rounded-3xl border border-neutral-200 bg-white">
-                  <div className="relative aspect-[16/10] w-full bg-neutral-50">
-                    {mainImage ? (
-                      <Image
-                        src={mainImage}
-                        alt={product.name}
-                        fill
-                        sizes="(max-width: 1024px) 100vw, 60vw"
-                        className="object-cover"
-                        priority
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-neutral-300">
-                        <Package className="h-14 w-14" />
-                      </div>
-                    )}
+          <div className="space-y-16">
+            {/* Main Clean Two-Column Product Stage */}
+            <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
+              {/* Left Stage: Preview Frame + Overview + Spec Sheet */}
+              <div className="space-y-10 lg:col-span-8">
+                <MotionReveal y={14}>
+                  {/* Clean Header above Media */}
+                  <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full border border-neutral-200 bg-[#f7f7f8] px-3 py-1 text-[11px] font-semibold text-neutral-800">
+                        {product.category}
+                      </span>
+                      <span className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 font-mono text-[11px] font-semibold uppercase text-neutral-600">
+                        {product.fileType}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-xs text-neutral-500">
+                      <span className="font-mono">{product.slug}</span>
+                      <CopyButton value={product.slug} label="Slug copied" />
+                    </div>
                   </div>
-                </div>
 
-                {gallery.length > 1 && (
-                  <div className="flex flex-wrap gap-2.5">
-                    {gallery.map((img, i) => (
-                      <button
-                        key={`${img}-${i}`}
-                        type="button"
-                        onClick={() => setActiveImage(img)}
-                        className={cn(
-                          "relative h-16 w-24 overflow-hidden rounded-xl border transition-all",
-                          mainImage === img
-                            ? "border-[#ed6507] ring-2 ring-[#ed6507]/30"
-                            : "border-neutral-200 opacity-75 hover:opacity-100",
-                        )}
-                      >
-                        <Image src={img} alt="" fill sizes="96px" className="object-cover" />
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                <div className="glass-panel rounded-3xl p-6 space-y-4">
-                  <h2 className="text-lg font-bold text-black">About this asset</h2>
-                  <p className="whitespace-pre-line text-sm leading-relaxed text-neutral-700">
-                    {product.fullDescription || product.shortDescription}
+                  <h1 className="text-3xl font-semibold tracking-[-0.03em] text-black sm:text-4xl">
+                    {product.name}
+                  </h1>
+                  <p className="mt-3 max-w-3xl text-sm leading-relaxed text-neutral-600 sm:text-base">
+                    {product.shortDescription}
                   </p>
+                </MotionReveal>
 
-                  {product.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pt-2">
-                      {product.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-medium text-neutral-700"
+                {/* Crisp SaaS Media Preview Frame */}
+                <MotionReveal delay={0.06} y={16}>
+                  <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-[#f7f7f8]">
+                    <div className="relative aspect-[16/9] w-full bg-white">
+                      {mainImage ? (
+                        <Image
+                          src={mainImage}
+                          alt={product.name}
+                          fill
+                          sizes="(max-width: 1024px) 100vw, 66vw"
+                          className="object-cover"
+                          priority
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-neutral-300">
+                          <Package className="h-14 w-14" />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {gallery.length > 1 && (
+                    <div className="mt-3 flex flex-wrap gap-2.5">
+                      {gallery.map((img, i) => (
+                        <button
+                          key={`${img}-${i}`}
+                          type="button"
+                          onClick={() => setActiveImage(img)}
+                          className={cn(
+                            "relative h-16 w-24 overflow-hidden rounded-lg border transition-all",
+                            mainImage === img
+                              ? "border-[#ed6507] ring-2 ring-[#ed6507]/25"
+                              : "border-neutral-200 opacity-75 hover:opacity-100",
+                          )}
                         >
-                          #{tag}
-                        </span>
+                          <Image src={img} alt="" fill sizes="96px" className="object-cover" />
+                        </button>
                       ))}
                     </div>
                   )}
-                </div>
+                </MotionReveal>
+
+                {/* Clean Editorial Overview */}
+                <MotionReveal delay={0.1}>
+                  <div className="border-t border-neutral-200 pt-8 space-y-5">
+                    <h2 className="text-lg font-bold tracking-tight text-black">
+                      Overview
+                    </h2>
+                    <p className="whitespace-pre-line text-sm leading-7 text-neutral-700">
+                      {product.fullDescription || product.shortDescription}
+                    </p>
+
+                    {product.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-2 pt-2">
+                        {product.tags.map((tag) => (
+                          <Link
+                            key={tag}
+                            href={`/products?search=${encodeURIComponent(tag)}`}
+                            className="rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-medium text-neutral-600 transition-colors hover:border-[#ed6507] hover:text-[#ed6507]"
+                          >
+                            #{tag}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </MotionReveal>
+
+                {/* Clean Key-Value Spec Table */}
+                <MotionReveal delay={0.12}>
+                  <div className="border-t border-neutral-200 pt-8">
+                    <h2 className="mb-4 text-lg font-bold tracking-tight text-black">
+                      Specifications
+                    </h2>
+                    <div className="divide-y divide-neutral-200 rounded-2xl border border-neutral-200 bg-white text-xs sm:text-sm">
+                      <div className="flex items-center justify-between px-5 py-3.5">
+                        <span className="text-neutral-500">Category</span>
+                        <span className="font-semibold text-black">{product.category}</span>
+                      </div>
+                      <div className="flex items-center justify-between px-5 py-3.5">
+                        <span className="text-neutral-500">Format</span>
+                        <span className="font-mono font-semibold uppercase text-black">
+                          {product.fileType}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between px-5 py-3.5">
+                        <span className="text-neutral-500">Package Size</span>
+                        <span className="font-semibold text-black">
+                          {product.fileSize || "Cloud Link"}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between px-5 py-3.5">
+                        <span className="text-neutral-500">Total Sales</span>
+                        <span className="font-semibold text-black">
+                          {product.totalSales.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between px-5 py-3.5">
+                        <span className="text-neutral-500">License</span>
+                        <span className="font-semibold text-black">
+                          Standard Commercial Use
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </MotionReveal>
               </div>
 
-              {/* Right: Purchase Box & Seller Card */}
-              <div className="space-y-5 lg:col-span-5">
-                <div className="glass-panel sticky top-24 rounded-3xl p-6 space-y-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-[#ed6507]/10 px-3 py-1 text-xs font-semibold text-[#ed6507]">
-                      {product.category}
-                    </span>
-                    <div className="flex items-center gap-1 text-xs text-neutral-500">
-                      <span className="font-mono">{product.slug}</span>
-                      <CopyButton value={product.slug} label="Product slug copied" />
+              {/* Right Sticky Minimal Purchase Panel */}
+              <div className="lg:col-span-4">
+                <div className="sticky top-24 space-y-5">
+                  <div className="rounded-2xl border border-neutral-200 bg-white p-6 space-y-6">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <div className="flex items-baseline gap-2.5">
+                        {product.price === 0 ? (
+                          <span className="text-3xl font-bold tracking-tight text-emerald-700">
+                            Free
+                          </span>
+                        ) : (
+                          <span className="text-3xl font-bold tracking-tight text-black">
+                            ${product.price.toFixed(2)}
+                          </span>
+                        )}
+                        {hasDiscount && (
+                          <span className="text-sm text-neutral-400 line-through">
+                            ${product.regularPrice.toFixed(2)}
+                          </span>
+                        )}
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#f7f7f8] px-2.5 py-1 text-xs font-semibold text-black">
+                        <Star className="h-3.5 w-3.5 fill-[#ed6507] text-[#ed6507]" />
+                        {product.rating > 0 ? product.rating.toFixed(1) : "New"}
+                      </span>
                     </div>
-                  </div>
 
-                  <div>
-                    <h1 className="text-2xl font-extrabold tracking-tight text-black">
-                      {product.name}
-                    </h1>
-                    <p className="mt-2 text-sm text-neutral-600">
-                      {product.shortDescription}
-                    </p>
-                  </div>
+                    <div className="space-y-2.5">
+                      <button
+                        type="button"
+                        disabled={buyNowMutation.isPending}
+                        onClick={() => requireBuyerAction(() => buyNowMutation.mutate())}
+                        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#ed6507] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#d95804] disabled:opacity-60"
+                      >
+                        {buyNowMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <>
+                            <span>Proceed to Payment</span>
+                            <ArrowRight className="h-4 w-4" />
+                          </>
+                        )}
+                      </button>
 
-                  <div className="flex items-center gap-4 text-xs text-neutral-600">
-                    <span className="inline-flex items-center gap-1 font-semibold text-black">
-                      <Star className="h-4 w-4 fill-[#ed6507] text-[#ed6507]" />
-                      {product.rating > 0 ? product.rating.toFixed(1) : "New"} (
-                      {product.reviewCount} reviews)
-                    </span>
-                    <span>{product.totalSales} sales</span>
-                  </div>
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <button
+                          type="button"
+                          disabled={cartMutation.isPending}
+                          onClick={() => requireBuyerAction(() => cartMutation.mutate())}
+                          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white text-xs font-semibold text-black transition-colors hover:border-black"
+                        >
+                          <ShoppingCart className="h-3.5 w-3.5" />
+                          <span>Add to Cart</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={wishlistMutation.isPending}
+                          onClick={() => {
+                            if (!isAuthenticated) {
+                              router.push(`/login?redirect=${encodeURIComponent(`/products/${slug}`)}`);
+                              return;
+                            }
+                            wishlistMutation.mutate();
+                          }}
+                          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white text-xs font-semibold text-black transition-colors hover:border-black"
+                        >
+                          <Bookmark className="h-3.5 w-3.5" />
+                          <span>Save</span>
+                        </button>
+                      </div>
+                    </div>
 
-                  <div className="flex items-baseline gap-3 border-y border-neutral-200 py-4">
-                    <span className="text-3xl font-extrabold text-black">
-                      ${product.price.toFixed(2)}
-                    </span>
-                    {typeof product.discountPrice === "number" &&
-                      product.discountPrice < product.regularPrice && (
-                        <span className="text-sm text-neutral-400 line-through">
-                          ${product.regularPrice.toFixed(2)}
-                        </span>
-                      )}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div className="rounded-xl border border-neutral-200 p-3">
-                      <p className="text-neutral-500">Format</p>
-                      <p className="mt-0.5 flex items-center gap-1 font-bold uppercase text-black">
+                    {/* Crisp SaaS Trust Bullets */}
+                    <ul className="space-y-2.5 border-t border-neutral-100 pt-5 text-xs text-neutral-600">
+                      <li className="flex items-center gap-2">
+                        <Check className="h-3.5 w-3.5 text-[#ed6507]" />
+                        <span>Verified quality checked by DigiMart</span>
+                      </li>
+                      <li className="flex items-center gap-2">
                         <FileType className="h-3.5 w-3.5 text-[#ed6507]" />
-                        {product.fileType}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-neutral-200 p-3">
-                      <p className="text-neutral-500">File Size</p>
-                      <p className="mt-0.5 font-bold text-black">
-                        {product.fileSize || "Verified Package"}
-                      </p>
-                    </div>
+                        <span>Delivered in {product.fileType.toUpperCase()} format</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <HardDrive className="h-3.5 w-3.5 text-[#ed6507]" />
+                        <span>Package size: {product.fileSize || "Cloud Link"}</span>
+                      </li>
+                      <li className="flex items-center gap-2">
+                        <ShieldCheck className="h-3.5 w-3.5 text-[#ed6507]" />
+                        <span>Lifetime access inside your dashboard</span>
+                      </li>
+                    </ul>
                   </div>
 
-                  <div className="space-y-2.5">
-                    <button
-                      type="button"
-                      disabled={buyNowMutation.isPending}
-                      onClick={() => requireBuyerAction(() => buyNowMutation.mutate())}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#ed6507] py-3 text-sm font-semibold text-white transition-colors hover:bg-[#d95804] disabled:opacity-60"
-                    >
-                      {buyNowMutation.isPending ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <ShoppingBag className="h-4 w-4" />
-                      )}
-                      <span>Create Order</span>
-                    </button>
-
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <button
-                        type="button"
-                        disabled={cartMutation.isPending}
-                        onClick={() => requireBuyerAction(() => cartMutation.mutate())}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-200 bg-white py-2.5 text-xs font-semibold text-black hover:border-[#ed6507] hover:text-[#ed6507]"
-                      >
-                        <ShoppingCart className="h-3.5 w-3.5" />
-                        <span>Add to Cart</span>
-                      </button>
-                      <button
-                        type="button"
-                        disabled={wishlistMutation.isPending}
-                        onClick={() => {
-                          if (!isAuthenticated) {
-                            router.push(`/login?redirect=${encodeURIComponent(`/products/${slug}`)}`);
-                            return;
-                          }
-                          wishlistMutation.mutate();
-                        }}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-neutral-200 bg-white py-2.5 text-xs font-semibold text-black hover:border-[#ed6507] hover:text-[#ed6507]"
-                      >
-                        <Bookmark className="h-3.5 w-3.5" />
-                        <span>Save</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Seller Card */}
+                  {/* Minimal Seller Profile Card */}
                   <Link
                     href={`/creators/${product.sellerId}`}
-                    className="flex items-center justify-between rounded-2xl border border-neutral-200 p-3.5 transition-colors hover:border-[#ed6507]"
+                    className="flex items-center justify-between rounded-2xl border border-neutral-200 bg-white p-4 transition-colors hover:border-[#ed6507]"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="relative h-10 w-10 overflow-hidden rounded-full border border-neutral-200">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-neutral-200">
                         <Image
                           src={product.sellerImage || defaultAvatar}
                           alt={product.sellerName}
@@ -395,118 +487,133 @@ export default function ProductDetailPage() {
                           className="object-cover"
                         />
                       </div>
-                      <div>
-                        <p className="text-xs font-bold text-black">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-black">
                           {product.sellerName}
                         </p>
                         <p className="flex items-center gap-1 text-[11px] text-neutral-500">
                           <CheckCircle2 className="h-3 w-3 text-[#ed6507]" />
-                          Verified Creator Store
+                          Verified Creator
                         </p>
                       </div>
                     </div>
-                    <span className="text-xs font-semibold text-[#ed6507]">
-                      View Store
-                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-neutral-400" />
                   </Link>
                 </div>
               </div>
             </div>
 
-            {/* Reviews Section */}
-            <section className="glass-panel rounded-3xl p-6 space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-4">
-                <div>
-                  <h2 className="text-lg font-bold text-black">Customer Reviews</h2>
-                  <p className="text-xs text-neutral-500">
-                    Verified buyer reviews for {product.name}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1.5 text-sm font-bold text-black">
-                  <Star className="h-4 w-4 fill-[#ed6507] text-[#ed6507]" />
-                  <span>
-                    {reviewsQuery.data?.summary.average?.toFixed(1) || "0.0"} (
-                    {reviewsQuery.data?.summary.count || 0})
-                  </span>
-                </div>
-              </div>
-
-              {isAuthenticated && role === "buyer" && (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    submitReviewMutation.mutate();
-                  }}
-                  className="rounded-2xl border border-neutral-200 bg-neutral-50/60 p-4 space-y-3"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-black">
-                      Leave a Review (eligible after paid purchase)
-                    </span>
-                    <div className="flex items-center gap-1">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <button
-                          key={star}
-                          type="button"
-                          onClick={() => setReviewRating(star)}
-                          className={cn(
-                            "rounded-md p-1",
-                            reviewRating >= star ? "text-[#ed6507]" : "text-neutral-300",
-                          )}
-                        >
-                          <Star className="h-4 w-4 fill-current" />
-                        </button>
-                      ))}
-                    </div>
+            {/* Clean Full-Width Reviews Section */}
+            <MotionReveal>
+              <section className="border-t border-neutral-200 pt-10 space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="text-xl font-bold tracking-tight text-black">
+                      Customer Reviews
+                    </h2>
+                    <p className="mt-0.5 text-xs text-neutral-500">
+                      Feedback from verified DigiMart buyers
+                    </p>
                   </div>
-                  <Textarea
-                    rows={3}
-                    required
-                    value={reviewComment}
-                    onChange={(e) => setReviewComment(e.target.value)}
-                    placeholder="Share your experience with this digital asset..."
-                    className="rounded-xl border-neutral-200 bg-white text-xs"
-                  />
-                  <button
-                    type="submit"
-                    disabled={submitReviewMutation.isPending || reviewComment.trim().length < 3}
-                    className="rounded-xl bg-[#ed6507] px-4 py-2 text-xs font-semibold text-white hover:bg-[#d95804] disabled:opacity-50"
-                  >
-                    Submit Review
-                  </button>
-                </form>
-              )}
+                  <div className="flex items-center gap-1.5 text-sm font-bold text-black">
+                    <Star className="h-4 w-4 fill-[#ed6507] text-[#ed6507]" />
+                    <span>
+                      {reviewsQuery.data?.summary.average?.toFixed(1) || "0.0"} (
+                      {reviewsQuery.data?.summary.count || 0})
+                    </span>
+                  </div>
+                </div>
 
-              {(reviewsQuery.data?.reviews || []).length === 0 ? (
-                <p className="py-6 text-center text-xs text-neutral-500">
-                  No reviews yet for this product.
-                </p>
-              ) : (
-                <div className="divide-y divide-neutral-100">
-                  {reviewsQuery.data?.reviews.map((r) => (
-                    <div key={r.id} className="py-4 space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold text-black">
-                            {r.buyerName}
-                          </span>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#ed6507]/10 px-2 py-0.5 text-xs font-semibold text-[#ed6507]">
-                            <Star className="h-3 w-3 fill-current" />
-                            {r.rating}
+                {isAuthenticated && role === "buyer" && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      submitReviewMutation.mutate();
+                    }}
+                    className="rounded-2xl border border-neutral-200 bg-[#f7f7f8] p-5 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-black">
+                        Write a review (available after verified purchase)
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            type="button"
+                            onClick={() => setReviewRating(star)}
+                            className={cn(
+                              "rounded p-1",
+                              reviewRating >= star ? "text-[#ed6507]" : "text-neutral-300",
+                            )}
+                          >
+                            <Star className="h-4 w-4 fill-current" />
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <Textarea
+                      rows={3}
+                      required
+                      value={reviewComment}
+                      onChange={(e) => setReviewComment(e.target.value)}
+                      placeholder="Share your honest experience with this asset..."
+                      className="rounded-xl border-neutral-200 bg-white text-xs"
+                    />
+                    <button
+                      type="submit"
+                      disabled={submitReviewMutation.isPending || reviewComment.trim().length < 3}
+                      className="rounded-full bg-[#0a0a0a] px-5 py-2 text-xs font-semibold text-white hover:bg-[#ed6507] disabled:opacity-50"
+                    >
+                      Submit Review
+                    </button>
+                  </form>
+                )}
+
+                {(reviewsQuery.data?.reviews || []).length === 0 ? (
+                  <div className="rounded-2xl border border-neutral-200 bg-white py-10 text-center text-xs text-neutral-500">
+                    No reviews yet for this product.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {reviewsQuery.data?.reviews.map((r) => (
+                      <div
+                        key={r.id}
+                        className="rounded-2xl border border-neutral-200 bg-white p-5 space-y-3"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1 text-[#ed6507]">
+                            {Array.from({ length: r.rating }).map((_, idx) => (
+                              <Star key={idx} className="h-3.5 w-3.5 fill-current" />
+                            ))}
+                          </div>
+                          <span className="text-[11px] text-neutral-400">
+                            {new Date(r.createdAt).toLocaleDateString()}
                           </span>
                         </div>
-                        <span className="text-[11px] text-neutral-400">
-                          {new Date(r.createdAt).toLocaleDateString()}
-                        </span>
+                        <p className="text-xs leading-relaxed text-neutral-700">
+                          {r.comment}
+                        </p>
+                        <div className="flex items-center gap-2 border-t border-neutral-100 pt-3">
+                          <div className="relative h-6 w-6 overflow-hidden rounded-full border border-neutral-200">
+                            <Image
+                              src={r.buyerImage || defaultAvatar}
+                              alt={r.buyerName}
+                              fill
+                              sizes="24px"
+                              className="object-cover"
+                            />
+                          </div>
+                          <span className="text-xs font-semibold text-black">
+                            {r.buyerName}
+                          </span>
+                        </div>
                       </div>
-                      <p className="text-xs leading-relaxed text-neutral-700">
-                        {r.comment}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </MotionReveal>
           </div>
         )}
       </main>

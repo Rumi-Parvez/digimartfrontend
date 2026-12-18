@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ShoppingBag, XCircle } from "lucide-react";
+import { CreditCard, ShoppingBag, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { api, ApiResponse, getErrorMessage } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
@@ -144,15 +145,24 @@ export default function BuyerPurchasesPage() {
               </div>
 
               {selected.status === "pending" && (
-                <button
-                  type="button"
-                  disabled={cancelMutation.isPending}
-                  onClick={() => cancelMutation.mutate(selected.orderId)}
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 py-2 text-xs font-semibold text-red-600 hover:bg-red-100"
-                >
-                  <XCircle className="h-4 w-4" />
-                  <span>Cancel Pending Order</span>
-                </button>
+                <div className="space-y-2">
+                  <Link
+                    href={`/payment?orderId=${encodeURIComponent(selected.orderId)}`}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#ed6507] py-2.5 text-xs font-semibold text-white hover:bg-[#d95804]"
+                  >
+                    <CreditCard className="h-4 w-4" />
+                    <span>Proceed to Payment</span>
+                  </Link>
+                  <button
+                    type="button"
+                    disabled={cancelMutation.isPending}
+                    onClick={() => cancelMutation.mutate(selected.orderId)}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 py-2 text-xs font-semibold text-red-600 hover:bg-red-100"
+                  >
+                    <XCircle className="h-4 w-4" />
+                    <span>Cancel Pending Order</span>
+                  </button>
+                </div>
               )}
             </div>
           )}

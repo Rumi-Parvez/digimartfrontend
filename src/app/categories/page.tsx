@@ -53,7 +53,7 @@ export default function CategoriesPage() {
     <div className="flex min-h-screen flex-col bg-white text-[#0a0a0a]">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-12 sm:px-6">
+      <main className="w-full flex-1 px-5 py-12 sm:px-8 lg:px-12 xl:px-16">
         <div className="mb-8 border-b border-neutral-200 pb-6">
           <span className="text-xs font-bold uppercase tracking-wider text-[#ed6507]">
             Taxonomy

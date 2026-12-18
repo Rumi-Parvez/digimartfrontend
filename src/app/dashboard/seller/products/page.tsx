@@ -20,24 +20,39 @@ interface SellerProduct {
   category: string;
   shortDescription: string;
   fullDescription?: string;
+  thumbnail?: string | null;
+  previewImages?: string[];
   regularPrice: number;
   discountPrice?: number | null;
   fileType: string;
+  fileSize?: string | null;
+  tags?: string[];
+  digitalFile?: { externalUrl?: string | null; fileName?: string | null } | null;
   status: string;
   totalSales: number;
   rating: number;
 }
 
+const FALLBACK_FILE_TYPES = [
+  "zip", "fig", "pdf", "psd", "ai", "sketch", "xd", "epub", "mp3", "mp4", "ttf", "otf", "other",
+];
+
 export default function SellerProductsPage() {
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<SellerProduct | null>(null);
-  const [mode, setMode] = useState<"edit" | "create">("edit");
+  const [mode, setMode] = useState<"edit" | "create">("create");
   const [deleteTarget, setDeleteTarget] = useState<SellerProduct | null>(null);
 
   const [name, setName] = useState("");
   const [category, setCategory] = useState("UI Kits");
-  const [fileType, setFileType] = useState("ZIP");
+  const [fileType, setFileType] = useState("zip");
+  const [fileSize, setFileSize] = useState("24 MB");
   const [regularPrice, setRegularPrice] = useState("29");
+  const [discountPrice, setDiscountPrice] = useState("");
+  const [thumbnail, setThumbnail] = useState("");
+  const [previewImages, setPreviewImages] = useState("");
+  const [digitalFileUrl, setDigitalFileUrl] = useState("");
+  const [tags, setTags] = useState("");
   const [shortDescription, setShortDescription] = useState("");
   const [fullDescription, setFullDescription] = useState("");
 
@@ -57,13 +72,27 @@ export default function SellerProductsPage() {
     },
   });
 
+  const fileTypesQuery = useQuery({
+    queryKey: ["public", "file-types"],
+    queryFn: async () => {
+      const res = await api.get<ApiResponse<{ fileTypes: string[] }>>("/file-types");
+      return res.data.data.fileTypes;
+    },
+  });
+
   const startCreate = () => {
     setMode("create");
     setSelected(null);
     setName("");
     setCategory(categoriesQuery.data?.[0] || "UI Kits");
-    setFileType("ZIP");
+    setFileType("zip");
+    setFileSize("24 MB");
     setRegularPrice("29");
+    setDiscountPrice("");
+    setThumbnail("");
+    setPreviewImages("");
+    setDigitalFileUrl("");
+    setTags("");
     setShortDescription("");
     setFullDescription("");
   };
@@ -73,22 +102,43 @@ export default function SellerProductsPage() {
     setSelected(p);
     setName(p.name);
     setCategory(p.category);
-    setFileType(p.fileType);
+    setFileType((p.fileType || "zip").toLowerCase());
+    setFileSize(p.fileSize || "Cloud Link");
     setRegularPrice(String(p.regularPrice));
+    setDiscountPrice(p.discountPrice !== null && p.discountPrice !== undefined ? String(p.discountPrice) : "");
+    setThumbnail(p.thumbnail || "");
+    setPreviewImages((p.previewImages || []).join(", "));
+    setDigitalFileUrl(p.digitalFile?.externalUrl || "");
+    setTags((p.tags || []).join(", "));
     setShortDescription(p.shortDescription);
     setFullDescription(p.fullDescription || p.shortDescription);
   };
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      const payload = {
-        name,
+      const payload: Record<string, unknown> = {
+        name: name.trim(),
         category,
-        fileType,
+        fileType: fileType.toLowerCase(),
+        fileSize: fileSize.trim() || "Cloud Link",
         regularPrice: Number(regularPrice),
-        shortDescription,
-        fullDescription: fullDescription || shortDescription,
+        discountPrice: discountPrice.trim() === "" ? null : Number(discountPrice),
+        shortDescription: shortDescription.trim(),
+        fullDescription: (fullDescription || shortDescription).trim(),
+        thumbnail: thumbnail.trim(),
+        tags: tags
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean),
+        previewImages: previewImages
+          .split(",")
+          .map((u) => u.trim())
+          .filter(Boolean),
       };
+      if (digitalFileUrl.trim()) {
+        payload.digitalFileUrl = digitalFileUrl.trim();
+      }
+
       if (mode === "create") {
         const res = await api.post("/seller/products", payload);
         return res.data;
@@ -125,7 +175,7 @@ export default function SellerProductsPage() {
     <DashboardShell
       allowedRoles={["seller", "admin"]}
       title="My Products"
-      subtitle="Create new listings or select a product to edit inline"
+      subtitle="Publish digital products via asset links or select any row to edit inline"
     >
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Left: Products Table */}
@@ -155,7 +205,7 @@ export default function SellerProductsPage() {
               <Package className="mb-2 h-7 w-7 text-neutral-300" />
               <p className="text-sm font-semibold text-black">No products yet</p>
               <p className="mt-1 text-xs text-neutral-500">
-                Use the panel on the right to publish your first digital asset.
+                Use the inline editor on the right to submit your first digital asset link.
               </p>
             </div>
           ) : (
@@ -182,7 +232,7 @@ export default function SellerProductsPage() {
                       <td className="py-3">
                         <p className="font-semibold text-black">{p.name}</p>
                         <p className="text-[11px] text-neutral-400">
-                          {p.category} · {p.fileType}
+                          {p.category} · {p.fileType.toUpperCase()}
                         </p>
                       </td>
                       <td className="py-3 font-semibold text-black">
@@ -208,7 +258,7 @@ export default function SellerProductsPage() {
                 {mode === "create" ? "Create Product" : selected ? "Edit Product" : "Select or Create"}
               </h3>
               <p className="text-xs text-neutral-500">
-                Inline editor — no popups required
+                Link-based submission — lightweight and popup-free
               </p>
             </div>
             {mode === "edit" && selected && (
@@ -223,101 +273,181 @@ export default function SellerProductsPage() {
             )}
           </div>
 
-          {mode === "edit" && !selected ? (
-            <div className="flex h-64 flex-col items-center justify-center text-center">
-              <p className="text-sm font-semibold text-black">No Product Selected</p>
-              <p className="mt-1 text-xs text-neutral-500">
-                Click a row to edit or click &ldquo;New Product&rdquo; above.
-              </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveMutation.mutate();
+            }}
+            className="space-y-3"
+          >
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Product Name</Label>
+              <Input
+                required
+                minLength={3}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Minimal SaaS Dashboard Kit"
+                className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
+              />
             </div>
-          ) : (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                saveMutation.mutate();
-              }}
-              className="space-y-3.5"
-            >
+
+            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs font-semibold">Product Name</Label>
+                <Label className="text-xs font-semibold">Category</Label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="h-9 w-full rounded-xl border border-neutral-200 bg-white px-2.5 text-xs font-medium text-black"
+                >
+                  {(categoriesQuery.data || ["UI Kits", "Website Templates", "Source Code", "E-books"]).map(
+                    (c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">File Type</Label>
+                <select
+                  value={fileType}
+                  onChange={(e) => setFileType(e.target.value)}
+                  className="h-9 w-full rounded-xl border border-neutral-200 bg-white px-2.5 text-xs font-medium uppercase text-black"
+                >
+                  {(fileTypesQuery.data || FALLBACK_FILE_TYPES).map((ft) => (
+                    <option key={ft} value={ft}>
+                      {ft.toUpperCase()}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Price ($)</Label>
                 <Input
                   required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Minimal SaaS Dashboard Kit"
-                  className="h-10 rounded-xl border-neutral-200 bg-white text-sm"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={regularPrice}
+                  onChange={(e) => setRegularPrice(e.target.value)}
+                  placeholder="0 for free"
+                  className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
                 />
               </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <Label className="text-xs font-semibold">Category</Label>
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-neutral-200 bg-white px-3 text-xs font-medium text-black"
-                  >
-                    {(categoriesQuery.data || ["UI Kits", "Website Templates", "Source Code", "E-books"]).map(
-                      (c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <Label className="text-xs font-semibold">Price ($)</Label>
-                  <Input
-                    required
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={regularPrice}
-                    onChange={(e) => setRegularPrice(e.target.value)}
-                    className="h-10 rounded-xl border-neutral-200 bg-white text-sm"
-                  />
-                </div>
-              </div>
-
               <div className="space-y-1">
-                <Label className="text-xs font-semibold">Short Description</Label>
-                <Textarea
-                  required
-                  rows={2}
-                  value={shortDescription}
-                  onChange={(e) => setShortDescription(e.target.value)}
-                  placeholder="Brief summary for marketplace cards..."
-                  className="rounded-xl border-neutral-200 bg-white text-xs"
+                <Label className="text-xs font-semibold">Discount ($)</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={discountPrice}
+                  onChange={(e) => setDiscountPrice(e.target.value)}
+                  placeholder="Optional"
+                  className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
                 />
               </div>
-
               <div className="space-y-1">
-                <Label className="text-xs font-semibold">Full Description</Label>
-                <Textarea
-                  rows={3}
-                  value={fullDescription}
-                  onChange={(e) => setFullDescription(e.target.value)}
-                  placeholder="Detailed features, files included, and usage notes..."
-                  className="rounded-xl border-neutral-200 bg-white text-xs"
+                <Label className="text-xs font-semibold">File Size</Label>
+                <Input
+                  value={fileSize}
+                  onChange={(e) => setFileSize(e.target.value)}
+                  placeholder="24 MB"
+                  className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
                 />
               </div>
+            </div>
 
-              <button
-                type="submit"
-                disabled={saveMutation.isPending}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#ed6507] py-2.5 text-xs font-semibold text-white hover:bg-[#d95804] disabled:opacity-50"
-              >
-                {saveMutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
-                <span>{mode === "create" ? "Submit Product" : "Save Changes"}</span>
-              </button>
-            </form>
-          )}
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Thumbnail Image URL</Label>
+              <Input
+                required
+                type="url"
+                value={thumbnail}
+                onChange={(e) => setThumbnail(e.target.value)}
+                placeholder="https://images.unsplash.com/..."
+                className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">
+                Digital Asset Download Link {mode === "edit" && "(leave blank to keep)"}
+              </Label>
+              <Input
+                required={mode === "create"}
+                type="url"
+                value={digitalFileUrl}
+                onChange={(e) => setDigitalFileUrl(e.target.value)}
+                placeholder="https://drive.google.com/... or https://github.com/..."
+                className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Preview Image URLs (comma-separated)</Label>
+              <Input
+                value={previewImages}
+                onChange={(e) => setPreviewImages(e.target.value)}
+                placeholder="https://..., https://..."
+                className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Tags (comma-separated)</Label>
+              <Input
+                value={tags}
+                onChange={(e) => setTags(e.target.value)}
+                placeholder="saas, nextjs, dashboard"
+                className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Short Description (min 10 chars)</Label>
+              <Textarea
+                required
+                minLength={10}
+                rows={2}
+                value={shortDescription}
+                onChange={(e) => setShortDescription(e.target.value)}
+                placeholder="Brief summary for marketplace cards..."
+                className="rounded-xl border-neutral-200 bg-white text-xs"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs font-semibold">Full Description (min 20 chars)</Label>
+              <Textarea
+                required
+                minLength={20}
+                rows={3}
+                value={fullDescription}
+                onChange={(e) => setFullDescription(e.target.value)}
+                placeholder="Detailed features, files included, and usage notes..."
+                className="rounded-xl border-neutral-200 bg-white text-xs"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={saveMutation.isPending}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#ed6507] py-2.5 text-xs font-semibold text-white hover:bg-[#d95804] disabled:opacity-50"
+            >
+              {saveMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="h-4 w-4" />
+              )}
+              <span>{mode === "create" ? "Submit Product" : "Save Changes"}</span>
+            </button>
+          </form>
         </div>
       </div>
 

@@ -26,7 +26,9 @@ export async function proxy(request: NextRequest) {
     pathname === "/cart" ||
     pathname.startsWith("/cart/") ||
     pathname === "/checkout" ||
-    pathname.startsWith("/checkout/");
+    pathname.startsWith("/checkout/") ||
+    pathname === "/payment" ||
+    pathname.startsWith("/payment/");
   const isProductsPath = pathname.startsWith("/products");
 
   const sessionCookie = getSessionCookie(request);
@@ -141,6 +143,7 @@ export const config = {
     "/products/:path*",
     "/cart/:path*",
     "/checkout/:path*",
+    "/payment/:path*",
     "/login",
     "/register",
     "/signin",

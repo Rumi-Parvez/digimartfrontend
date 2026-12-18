@@ -47,7 +47,7 @@ export default function CreatorProfilePage() {
     <div className="flex min-h-screen flex-col bg-white text-[#0a0a0a]">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6">
+      <main className="w-full flex-1 px-5 py-10 sm:px-8 lg:px-12 xl:px-16">
         <Link
           href="/creators"
           className="mb-6 inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-600 hover:text-[#ed6507]"

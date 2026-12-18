@@ -8,6 +8,7 @@ import { api, ApiResponse } from "@/lib/api";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { ProductCard, ProductCardData } from "@/components/products/product-card";
+import { MotionReveal } from "@/components/shared/motion-reveal";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -250,7 +251,7 @@ function ProductsExplorerContent() {
   );
 
   return (
-    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6">
+    <main className="w-full flex-1 px-5 py-10 sm:px-8 lg:px-12 xl:px-16">
       <div className="mb-8 flex flex-col gap-4 border-b border-neutral-200 pb-6 md:flex-row md:items-end md:justify-between">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-[#ed6507]">
@@ -364,9 +365,11 @@ function ProductsExplorerContent() {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {products.map((p) => (
-                  <ProductCard key={p.id} product={p} />
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                {products.map((p, idx) => (
+                  <MotionReveal key={p.id} delay={Math.min(idx * 0.03, 0.24)} y={14}>
+                    <ProductCard product={p} />
+                  </MotionReveal>
                 ))}
               </div>
 

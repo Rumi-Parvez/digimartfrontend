@@ -57,7 +57,7 @@ export function AuthShell({
       <Navbar />
 
       {/* Split Layout */}
-      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-16 lg:py-16">
+      <main className="grid w-full flex-1 items-center gap-12 px-5 py-10 sm:px-8 lg:grid-cols-2 lg:gap-16 lg:px-12 lg:py-16 xl:px-16">
         {/* Auth Form */}
         <div className="mx-auto w-full max-w-md">
           <div className="mb-7">
