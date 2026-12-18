@@ -6,7 +6,12 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Area,
   AreaChart,
+  Bar,
+  BarChart,
   CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -40,6 +45,12 @@ interface SellerOverviewData {
     commission: number;
     net: number;
   }>;
+  monthlySales: Array<{
+    month: string;
+    label: string;
+    salesUnits: number;
+    gross: number;
+  }>;
   bestSellingProducts: Array<{
     productId: string;
     name: string;
@@ -51,6 +62,16 @@ interface SellerOverviewData {
   }>;
 }
 
+const TOOLTIP_STYLE = {
+  backgroundColor: "#ffffff",
+  border: "1px solid #e5e7eb",
+  borderRadius: "12px",
+  fontSize: "12px",
+  boxShadow: "none",
+};
+
+const STATUS_COLORS = ["#ed6507", "#0a0a0a", "#ef4444", "#a3a3a3"];
+
 export default function SellerOverviewPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["seller", "overview"],
@@ -59,6 +80,15 @@ export default function SellerOverviewPage() {
       return res.data.data;
     },
   });
+
+  const statusMix = data
+    ? [
+        { name: "Approved", value: data.products.approved },
+        { name: "Pending", value: data.products.pending },
+        { name: "Rejected", value: data.products.rejected },
+        { name: "Archived", value: data.products.archived },
+      ].filter((item) => item.value > 0)
+    : [];
 
   return (
     <DashboardShell
@@ -146,8 +176,8 @@ export default function SellerOverviewPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="glass-panel rounded-2xl p-5 lg:col-span-7">
-              <div className="mb-4 flex items-center justify-between">
+            <div className="glass-panel min-w-0 rounded-2xl p-5 lg:col-span-7">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base font-bold text-black">
                     Monthly Earnings
@@ -159,46 +189,65 @@ export default function SellerOverviewPage() {
               </div>
               <div className="h-72 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={data.monthlyEarnings}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                  <AreaChart data={data.monthlyEarnings} margin={{ top: 6, right: 6, left: -12, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
                     <XAxis
                       dataKey="label"
                       tick={{ fontSize: 11, fill: "#737373" }}
+                      tickLine={false}
+                      axisLine={false}
                       tickFormatter={(v: string) => v.split(" ")[0]}
                     />
-                    <YAxis tick={{ fontSize: 11, fill: "#737373" }} />
+                    <YAxis
+                      tick={{ fontSize: 11, fill: "#737373" }}
+                      tickLine={false}
+                      axisLine={false}
+                      tickFormatter={(v: number) => `$${v}`}
+                    />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#ffffff",
-                        border: "1px solid #e5e7eb",
-                        borderRadius: "12px",
-                        fontSize: "12px",
-                      }}
+                      contentStyle={TOOLTIP_STYLE}
+                      formatter={(value, name) => [
+                        `$${Number(value ?? 0).toFixed(2)}`,
+                        name === "net"
+                          ? "Net Earnings"
+                          : name === "commission"
+                            ? "Platform Fee"
+                            : "Gross Sales",
+                      ]}
                     />
                     <Area
                       type="monotone"
                       dataKey="net"
-                      name="Net Earnings ($)"
-                      stroke="#ed6507"
+                      name="net"
+                      stroke="#10b981"
                       strokeWidth={2.5}
-                      fill="#ed6507"
-                      fillOpacity={0.12}
+                      fill="#10b981"
+                      fillOpacity={0.16}
                     />
                     <Area
                       type="monotone"
                       dataKey="gross"
-                      name="Gross Sales ($)"
-                      stroke="#0a0a0a"
+                      name="gross"
+                      stroke="#ed6507"
+                      strokeWidth={2.5}
+                      fill="#ed6507"
+                      fillOpacity={0.14}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="commission"
+                      name="commission"
+                      stroke="#8b5cf6"
                       strokeWidth={2}
-                      fill="#0a0a0a"
-                      fillOpacity={0.05}
+                      fill="#8b5cf6"
+                      fillOpacity={0.1}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
             </div>
 
-            <div className="glass-panel rounded-2xl p-5 lg:col-span-5">
+            <div className="glass-panel min-w-0 rounded-2xl p-5 lg:col-span-5">
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-bold text-black">
@@ -223,9 +272,9 @@ export default function SellerOverviewPage() {
                   {data.bestSellingProducts.map((item) => (
                     <div
                       key={item.productId}
-                      className="flex items-center justify-between rounded-xl border border-neutral-200 p-3 text-xs"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-neutral-200 p-3 text-xs"
                     >
-                      <div className="min-w-0 pr-3">
+                      <div className="min-w-0 pr-1">
                         <p className="truncate font-semibold text-black">
                           {item.name}
                         </p>
@@ -241,6 +290,101 @@ export default function SellerOverviewPage() {
                       </p>
                     </div>
                   ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Sales Units + Product Status */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="glass-panel min-w-0 rounded-2xl p-5 lg:col-span-7">
+              <div className="mb-4">
+                <h2 className="text-base font-bold text-black">
+                  Monthly Units Sold
+                </h2>
+                <p className="text-xs text-neutral-500">
+                  Paid units across the last 12 months
+                </p>
+              </div>
+              <div className="h-64 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={data.monthlySales} margin={{ top: 6, right: 6, left: -18, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
+                    <XAxis
+                      dataKey="label"
+                      tick={{ fontSize: 11, fill: "#737373" }}
+                      tickLine={false}
+                      axisLine={false}
+                      tickFormatter={(v: string) => v.split(" ")[0]}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      tick={{ fontSize: 11, fill: "#737373" }}
+                      tickLine={false}
+                      axisLine={false}
+                    />
+                    <Tooltip
+                      cursor={{ fill: "rgba(237, 101, 7, 0.06)" }}
+                      contentStyle={TOOLTIP_STYLE}
+                      formatter={(value) => [Number(value ?? 0), "Units sold"]}
+                    />
+                    <Bar dataKey="salesUnits" name="salesUnits" fill="#2563eb" radius={[6, 6, 0, 0]} maxBarSize={34} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="glass-panel min-w-0 rounded-2xl p-5 lg:col-span-5">
+              <div className="mb-4">
+                <h2 className="text-base font-bold text-black">Product Status Mix</h2>
+                <p className="text-xs text-neutral-500">
+                  Your listings by moderation status
+                </p>
+              </div>
+              {statusMix.length === 0 ? (
+                <div className="flex h-56 items-center justify-center text-xs text-neutral-500">
+                  No products submitted yet.
+                </div>
+              ) : (
+                <div className="grid items-center gap-4 sm:grid-cols-2">
+                  <div className="h-52 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={statusMix}
+                          dataKey="value"
+                          nameKey="name"
+                          innerRadius={45}
+                          outerRadius={72}
+                          paddingAngle={3}
+                        >
+                          {statusMix.map((entry, idx) => (
+                            <Cell
+                              key={entry.name}
+                              fill={STATUS_COLORS[idx % STATUS_COLORS.length]}
+                            />
+                          ))}
+                        </Pie>
+                        <Tooltip contentStyle={TOOLTIP_STYLE} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="space-y-2">
+                    {statusMix.map((entry, idx) => (
+                      <div key={entry.name} className="flex items-center justify-between text-xs">
+                        <span className="flex items-center gap-2">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full"
+                            style={{
+                              backgroundColor: STATUS_COLORS[idx % STATUS_COLORS.length],
+                            }}
+                          />
+                          <span className="text-neutral-700">{entry.name}</span>
+                        </span>
+                        <span className="font-semibold text-black">{entry.value}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

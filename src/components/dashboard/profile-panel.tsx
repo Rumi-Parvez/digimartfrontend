@@ -87,7 +87,7 @@ export function ProfilePanel() {
       {/* Left: Identity Card */}
       <div className="glass-panel rounded-2xl p-6 lg:col-span-4">
         <div className="flex flex-col items-center text-center">
-          <div className="relative h-24 w-24 overflow-hidden rounded-full border-2 border-neutral-200 bg-white">
+          <div className="relative h-24 w-24 overflow-hidden rounded-full bg-neutral-50">
             <Image
               src={user.image || defaultAvatar}
               alt={user.name}

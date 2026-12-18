@@ -61,9 +61,6 @@ function RegisterForm() {
       title="Get Started Now"
       subtitle="Create your DigiMart account to buy or sell digital assets."
       characterImage={registerCharacter}
-      characterBadge="Join DigiMart"
-      characterHeading="Start exploring premium digital products today."
-      characterCopy="Every new account begins with instant buyer access. Ready to sell? Apply to become a verified creator right from your dashboard."
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-1.5">

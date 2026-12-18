@@ -96,7 +96,14 @@ interface AdminOverviewData {
   }>;
 }
 
-const CHART_COLORS = ["#ed6507", "#0a0a0a", "#525252", "#fb923c", "#a3a3a3", "#d4d4d4"];
+const CHART_COLORS = [
+  "#ed6507",
+  "#2563eb",
+  "#10b981",
+  "#8b5cf6",
+  "#f59e0b",
+  "#ec4899",
+];
 
 export default function AdminOverviewPage() {
   const { data, isLoading } = useQuery({
@@ -207,7 +214,7 @@ export default function AdminOverviewPage() {
           {/* Charts Row */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             {/* Monthly Revenue Area Chart */}
-            <div className="glass-panel rounded-2xl p-5 lg:col-span-7">
+            <div className="glass-panel min-w-0 rounded-2xl p-5 lg:col-span-7">
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-bold text-black">
@@ -237,6 +244,7 @@ export default function AdminOverviewPage() {
                         border: "1px solid #e5e7eb",
                         borderRadius: "12px",
                         fontSize: "12px",
+                        boxShadow: "none",
                       }}
                     />
                     <Area
@@ -246,16 +254,25 @@ export default function AdminOverviewPage() {
                       stroke="#ed6507"
                       strokeWidth={2.5}
                       fill="#ed6507"
-                      fillOpacity={0.12}
+                      fillOpacity={0.18}
                     />
                     <Area
                       type="monotone"
                       dataKey="commission"
                       name="Commission ($)"
-                      stroke="#0a0a0a"
+                      stroke="#2563eb"
+                      strokeWidth={2.5}
+                      fill="#2563eb"
+                      fillOpacity={0.14}
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="sellerNet"
+                      name="Seller Net ($)"
+                      stroke="#10b981"
                       strokeWidth={2}
-                      fill="#0a0a0a"
-                      fillOpacity={0.05}
+                      fill="#10b981"
+                      fillOpacity={0.1}
                     />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -263,7 +280,7 @@ export default function AdminOverviewPage() {
             </div>
 
             {/* User Registrations Bar Chart */}
-            <div className="glass-panel rounded-2xl p-5 lg:col-span-5">
+            <div className="glass-panel min-w-0 rounded-2xl p-5 lg:col-span-5">
               <div className="mb-4">
                 <h2 className="text-base font-bold text-black">
                   User Registrations
@@ -288,9 +305,10 @@ export default function AdminOverviewPage() {
                         border: "1px solid #e5e7eb",
                         borderRadius: "12px",
                         fontSize: "12px",
+                        boxShadow: "none",
                       }}
                     />
-                    <Bar dataKey="buyers" name="Buyers" fill="#0a0a0a" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="buyers" name="Buyers" fill="#2563eb" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="sellers" name="Sellers" fill="#ed6507" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
@@ -300,7 +318,7 @@ export default function AdminOverviewPage() {
 
           {/* Bottom Row: Category Distribution & Recent Orders */}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="glass-panel rounded-2xl p-5 lg:col-span-5">
+            <div className="glass-panel min-w-0 rounded-2xl p-5 lg:col-span-5">
               <div className="mb-4">
                 <h2 className="text-base font-bold text-black">
                   Category Distribution
@@ -333,7 +351,15 @@ export default function AdminOverviewPage() {
                             />
                           ))}
                         </Pie>
-                        <Tooltip />
+                        <Tooltip
+                          contentStyle={{
+                            backgroundColor: "#ffffff",
+                            border: "1px solid #e5e7eb",
+                            borderRadius: "12px",
+                            fontSize: "12px",
+                            boxShadow: "none",
+                          }}
+                        />
                       </PieChart>
                     </ResponsiveContainer>
                   </div>
@@ -365,7 +391,7 @@ export default function AdminOverviewPage() {
               )}
             </div>
 
-            <div className="glass-panel rounded-2xl p-5 lg:col-span-7">
+            <div className="glass-panel min-w-0 rounded-2xl p-5 lg:col-span-7">
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-bold text-black">

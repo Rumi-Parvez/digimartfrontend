@@ -71,6 +71,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
             background: "#ffffff",
             color: "#0a0a0a",
             border: "1px solid #e5e5e5",
+            boxShadow: "none",
           },
         }}
       />

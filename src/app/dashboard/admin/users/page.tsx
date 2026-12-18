@@ -174,7 +174,7 @@ export default function AdminUsersPage() {
                       >
                         <td className="py-3">
                           <div className="flex items-center gap-2.5">
-                            <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-neutral-200">
+                            <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-neutral-100">
                               <Image
                                 src={u.image || defaultAvatar}
                                 alt={u.name}
@@ -259,7 +259,7 @@ export default function AdminUsersPage() {
           ) : (
             <div className="space-y-5">
               <div className="flex flex-col items-center border-b border-neutral-200 pb-5 text-center">
-                <div className="relative h-20 w-20 overflow-hidden rounded-full border-2 border-neutral-200">
+                <div className="relative h-20 w-20 overflow-hidden rounded-full bg-neutral-100">
                   <Image
                     src={activeDetail.user.image || defaultAvatar}
                     alt={activeDetail.user.name}

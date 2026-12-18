@@ -59,9 +59,6 @@ function LoginForm() {
       title="Welcome Back"
       subtitle="Sign in to access your DigiMart account and dashboard."
       characterImage={loginCharacter}
-      characterBadge="Secure Access"
-      characterHeading="Your digital marketplace workspace awaits."
-      characterCopy="Manage your purchased assets, track creator sales, or moderate the platform with real-time analytics."
     >
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-1.5">

@@ -34,7 +34,7 @@ export function DeleteConfirmDialog({
 }: DeleteConfirmDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="border-neutral-200 bg-white text-[#0a0a0a]">
+      <AlertDialogContent className="border border-neutral-200 bg-white text-[#0a0a0a] shadow-none ring-0">
         <AlertDialogHeader>
           <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-red-50 text-red-600">
             <Trash2 className="h-5 w-5" />

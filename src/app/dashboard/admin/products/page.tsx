@@ -2,7 +2,17 @@
 
 import React, { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, Check, Loader2, Package, Search, Trash2, X } from "lucide-react";
+import {
+  Archive,
+  Check,
+  Loader2,
+  Package,
+  Plus,
+  Save,
+  Search,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { api, ApiResponse, getErrorMessage } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
@@ -10,6 +20,7 @@ import { StatusBadge } from "@/components/dashboard/status-badge";
 import { DeleteConfirmDialog } from "@/components/dashboard/delete-confirm-dialog";
 import { CopyButton } from "@/components/shared/copy-button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
@@ -19,6 +30,7 @@ interface ProductItem {
   slug: string;
   category: string;
   shortDescription: string;
+  fullDescription?: string;
   regularPrice: number;
   discountPrice?: number | null;
   fileType: string;
@@ -35,9 +47,18 @@ export default function AdminProductsPage() {
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [mode, setMode] = useState<"moderate" | "create">("moderate");
   const [selected, setSelected] = useState<ProductItem | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ProductItem | null>(null);
+
+  // Create form state
+  const [newName, setNewName] = useState("");
+  const [newCategory, setNewCategory] = useState("UI Kits");
+  const [newFileType, setNewFileType] = useState("ZIP");
+  const [newPrice, setNewPrice] = useState("29");
+  const [newShortDesc, setNewShortDesc] = useState("");
+  const [newFullDesc, setNewFullDesc] = useState("");
 
   const listQuery = useQuery({
     queryKey: ["admin", "products", status, search, page],
@@ -48,6 +69,38 @@ export default function AdminProductsPage() {
       const res = await api.get<ApiResponse<ProductItem[]>>(`/admin/products?${params}`);
       return res.data;
     },
+  });
+
+  const categoriesQuery = useQuery({
+    queryKey: ["public", "categories"],
+    queryFn: async () => {
+      const res = await api.get<ApiResponse<{ categories: string[] }>>("/categories");
+      return res.data.data.categories;
+    },
+  });
+
+  const createMutation = useMutation({
+    mutationFn: async () => {
+      const res = await api.post("/seller/products", {
+        name: newName,
+        category: newCategory,
+        fileType: newFileType,
+        regularPrice: Number(newPrice),
+        shortDescription: newShortDesc,
+        fullDescription: newFullDesc || newShortDesc,
+      });
+      return res.data;
+    },
+    onSuccess: () => {
+      toast.success("Product created");
+      setNewName("");
+      setNewShortDesc("");
+      setNewFullDesc("");
+      setMode("moderate");
+      void queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "overview"] });
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
   });
 
   const actionMutation = useMutation({
@@ -93,8 +146,8 @@ export default function AdminProductsPage() {
   return (
     <DashboardShell
       allowedRoles={["admin"]}
-      title="Products Moderation"
-      subtitle="Review, approve, reject, or archive marketplace listings inline"
+      title="Products Management"
+      subtitle="Full admin control: create, approve, reject, archive, or delete products inline"
     >
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Left: Table */}
@@ -112,7 +165,7 @@ export default function AdminProductsPage() {
                 className="h-10 rounded-xl border-neutral-200 bg-white pl-9 text-sm"
               />
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               {["", "pending", "approved", "rejected", "archived"].map((s) => (
                 <button
                   key={s || "all"}
@@ -131,6 +184,17 @@ export default function AdminProductsPage() {
                   {s || "All"}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("create");
+                  setSelected(null);
+                }}
+                className="inline-flex items-center gap-1 rounded-full bg-black px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#ed6507]"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Product</span>
+              </button>
             </div>
           </div>
 
@@ -159,10 +223,13 @@ export default function AdminProductsPage() {
                   {items.map((p) => (
                     <tr
                       key={p.id}
-                      onClick={() => setSelected(p)}
+                      onClick={() => {
+                        setMode("moderate");
+                        setSelected(p);
+                      }}
                       className={cn(
                         "cursor-pointer transition-colors hover:bg-neutral-50",
-                        selected?.id === p.id && "bg-[#ed6507]/[0.05]",
+                        mode === "moderate" && selected?.id === p.id && "bg-[#ed6507]/[0.05]",
                       )}
                     >
                       <td className="py-3">
@@ -212,14 +279,123 @@ export default function AdminProductsPage() {
           )}
         </div>
 
-        {/* Right: Inline Detail & Moderation Panel */}
+        {/* Right: Inline Create or Moderation Panel */}
         <div className="glass-panel rounded-2xl p-5 xl:col-span-4">
-          {!selected ? (
+          {mode === "create" ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                createMutation.mutate();
+              }}
+              className="space-y-3.5"
+            >
+              <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
+                <h3 className="text-base font-bold text-black">Create Product</h3>
+                <button
+                  type="button"
+                  onClick={() => setMode("moderate")}
+                  className="text-xs font-semibold text-neutral-500 hover:text-black"
+                >
+                  Cancel
+                </button>
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Product Name</Label>
+                <Input
+                  required
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="SaaS Admin UI Kit"
+                  className="h-10 rounded-xl border-neutral-200 bg-white text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold">Category</Label>
+                  <select
+                    value={newCategory}
+                    onChange={(e) => setNewCategory(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-neutral-200 bg-white px-3 text-xs font-medium text-black"
+                  >
+                    {(categoriesQuery.data || ["UI Kits", "Website Templates", "Source Code", "E-books"]).map(
+                      (c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold">Price ($)</Label>
+                  <Input
+                    required
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={newPrice}
+                    onChange={(e) => setNewPrice(e.target.value)}
+                    className="h-10 rounded-xl border-neutral-200 bg-white text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">File Type</Label>
+                <Input
+                  required
+                  value={newFileType}
+                  onChange={(e) => setNewFileType(e.target.value)}
+                  placeholder="ZIP, FIG, PDF"
+                  className="h-10 rounded-xl border-neutral-200 bg-white text-sm"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Short Description</Label>
+                <Textarea
+                  required
+                  rows={2}
+                  value={newShortDesc}
+                  onChange={(e) => setNewShortDesc(e.target.value)}
+                  placeholder="Brief summary..."
+                  className="rounded-xl border-neutral-200 bg-white text-xs"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs font-semibold">Full Description</Label>
+                <Textarea
+                  rows={3}
+                  value={newFullDesc}
+                  onChange={(e) => setNewFullDesc(e.target.value)}
+                  placeholder="Detailed features and included files..."
+                  className="rounded-xl border-neutral-200 bg-white text-xs"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={createMutation.isPending}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#ed6507] py-2.5 text-xs font-semibold text-white hover:bg-[#d95804] disabled:opacity-50"
+              >
+                {createMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
+                <span>Create Product</span>
+              </button>
+            </form>
+          ) : !selected ? (
             <div className="flex h-full min-h-[320px] flex-col items-center justify-center text-center">
               <Package className="mb-3 h-8 w-8 text-neutral-300" />
-              <p className="text-sm font-semibold text-black">Select a Product</p>
+              <p className="text-sm font-semibold text-black">Select or Add a Product</p>
               <p className="mt-1 max-w-[220px] text-xs text-neutral-500">
-                Click any product row to inspect details and approve, reject, or archive inline.
+                Click any product row to moderate inline, or click &ldquo;Add Product&rdquo; to create a new listing.
               </p>
             </div>
           ) : (
