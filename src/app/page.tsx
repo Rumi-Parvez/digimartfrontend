@@ -1,6 +1,13 @@
 import { Navbar } from "@/components/layout/navbar";
-import { HeroSection } from "@/components/home/hero-section";
 import { Footer } from "@/components/layout/footer";
+import { HeroSection } from "@/components/home/hero-section";
+import { CategoriesSection } from "@/components/home/categories-section";
+import { FeaturedProductsSection } from "@/components/home/featured-products-section";
+import { TrendingRecentSection } from "@/components/home/trending-recent-section";
+import { CreatorsSection } from "@/components/home/creators-section";
+import { WhyChooseSection } from "@/components/home/why-choose-section";
+import { TestimonialsSection } from "@/components/home/testimonials-section";
+import { SellerCtaSection } from "@/components/home/seller-cta-section";
 
 export default function HomePage() {
   return (
@@ -8,6 +15,13 @@ export default function HomePage() {
       <Navbar />
       <main className="flex flex-1 flex-col">
         <HeroSection />
+        <CategoriesSection />
+        <FeaturedProductsSection />
+        <TrendingRecentSection />
+        <CreatorsSection />
+        <WhyChooseSection />
+        <TestimonialsSection />
+        <SellerCtaSection />
       </main>
       <Footer />
     </div>

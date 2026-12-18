@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { Mail } from "lucide-react";
 
+import logoWithText from "../../assets/logos/digimart-logowithtext.png"
+
 import {
   FaFacebookF,
   FaGithub,
@@ -11,6 +13,7 @@ import {
   FaYoutube,
   FaXTwitter,
 } from "react-icons/fa6";
+import Image from "next/image";
 
 const FOOTER_GROUPS = [
   {
@@ -118,12 +121,15 @@ export function Footer() {
       <div className="mx-auto max-w-[1600px] px-5 pt-14 sm:px-8 md:pt-16 lg:px-12">
 
         {/* Brand */}
-        <Link
-          href="/"
-          className="inline-block text-4xl font-medium tracking-tight transition-colors hover:text-[#ed6507] sm:text-5xl"
-        >
-          DigiMart
-        </Link>
+        <Link href="/" className="flex shrink-0 items-center focus:outline-none">
+            <Image
+              src={logoWithText}
+              alt="DigiMart"
+              height={32}
+              className="h-7 w-auto object-contain sm:h-18"
+              priority
+            />
+          </Link>
 
         <p className="mt-4 max-w-md text-sm leading-relaxed text-neutral-500">
           Discover, create, and sell premium digital products.

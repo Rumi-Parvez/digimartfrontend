@@ -1,11 +1,10 @@
 "use client";
 
-import React, { useSyncExternalStore, useState } from "react";
+import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-
 import {
   ArrowUpRight,
   Bell,
@@ -14,18 +13,17 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  ShoppingCart,
   User as UserIcon,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
-
 import logoWithText from "@/assets/logos/digimart-logowithtext.png";
 import defaultAvatar from "@/assets/digimartcherecter/smile-happy.png";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { api, ApiResponse } from "@/lib/api";
 import { signOut } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
-
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,9 +33,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 const NAV_LINKS = [
-  { label: "Home", href: "/", hash: "" },
-  { label: "Marketplace", href: "/#marketplace", hash: "#marketplace" },
-  { label: "Creators", href: "/#creators", hash: "#creators" },
+  { label: "Home", href: "/" },
+  { label: "Explore", href: "/products" },
+  { label: "Creators", href: "/creators" },
+  { label: "Become a Seller", href: "/become-seller" },
 ];
 
 const FALLBACK_CATEGORIES = [
@@ -55,53 +54,24 @@ const FALLBACK_CATEGORIES = [
   "Other",
 ];
 
-function subscribeToHash(onStoreChange: () => void) {
-  window.addEventListener("hashchange", onStoreChange);
-  window.addEventListener("popstate", onStoreChange);
-
-  return () => {
-    window.removeEventListener("hashchange", onStoreChange);
-    window.removeEventListener("popstate", onStoreChange);
-  };
-}
-
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-
-  const {
-    user,
-    counts,
-    isAuthenticated,
-    role,
-    isLoading,
-  } = useCurrentUser();
-
+  const { user, counts, isAuthenticated, role, isLoading } = useCurrentUser();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [lastPathname, setLastPathname] = useState(pathname);
 
-  // Close navigation panels after route changes.
   if (lastPathname !== pathname) {
     setLastPathname(pathname);
     setMobileOpen(false);
     setCategoriesOpen(false);
   }
 
-  const activeHash = useSyncExternalStore(
-    subscribeToHash,
-    () => window.location.hash,
-    () => ""
-  );
-
-  // Fetch dynamic marketplace categories.
   const categoriesQuery = useQuery({
     queryKey: ["public", "categories"],
     queryFn: async () => {
-      const res = await api.get<ApiResponse<{ categories: string[] }>>(
-        "/categories"
-      );
-
+      const res = await api.get<ApiResponse<{ categories: string[] }>>("/categories");
       return res.data.data.categories;
     },
     staleTime: 10 * 60 * 1000,
@@ -114,23 +84,21 @@ export function Navbar() {
       : FALLBACK_CATEGORIES;
 
   const dashboardHref = `/dashboard/${role}`;
-
   const savedHref = isAuthenticated
     ? "/dashboard/buyer/saved"
     : `/login?redirect=${encodeURIComponent("/dashboard/buyer/saved")}`;
+  const cartHref = isAuthenticated
+    ? "/cart"
+    : `/login?redirect=${encodeURIComponent("/cart")}`;
 
-  const isLinkActive = (hash: string) => {
-    if (hash) {
-      return pathname === "/" && activeHash === hash;
-    }
-
-    return pathname === "/" && !activeHash;
+  const isLinkActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   const handleSignOut = async () => {
     try {
       await signOut();
-
       toast.success("Signed out successfully");
       router.push("/login");
       router.refresh();
@@ -146,17 +114,9 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-neutral-200 bg-white/95 backdrop-blur-xl">
-
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-
-        {/* Main Navigation - Single Row */}
         <div className="relative flex h-[72px] items-center justify-between gap-4">
-
-          {/* Logo */}
-          <Link
-            href="/"
-            className="flex shrink-0 items-center focus:outline-none"
-          >
+          <Link href="/" className="flex shrink-0 items-center focus:outline-none">
             <Image
               src={logoWithText}
               alt="DigiMart"
@@ -172,17 +132,16 @@ export function Navbar() {
             className="hidden items-center gap-1 lg:flex"
           >
             {NAV_LINKS.map((item) => {
-              const active = isLinkActive(item.hash);
-
+              const active = isLinkActive(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "rounded-full px-4 py-2 text-sm font-medium transition-colors",
+                    "rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
                     active
                       ? "bg-[#ed6507]/10 text-[#ed6507]"
-                      : "text-neutral-600 hover:bg-neutral-100 hover:text-black"
+                      : "text-neutral-600 hover:bg-neutral-100 hover:text-black",
                   )}
                 >
                   {item.label}
@@ -191,24 +150,20 @@ export function Navbar() {
             })}
 
             {/* Categories Dropdown */}
-            <DropdownMenu
-              open={categoriesOpen}
-              onOpenChange={setCategoriesOpen}
-            >
+            <DropdownMenu open={categoriesOpen} onOpenChange={setCategoriesOpen}>
               <DropdownMenuTrigger
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium outline-none transition-colors",
-                  categoriesOpen
+                  "inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium outline-none transition-colors",
+                  categoriesOpen || pathname.startsWith("/categories")
                     ? "bg-[#ed6507]/10 text-[#ed6507]"
-                    : "text-neutral-600 hover:bg-neutral-100 hover:text-black"
+                    : "text-neutral-600 hover:bg-neutral-100 hover:text-black",
                 )}
               >
                 Categories
-
                 <ChevronDown
                   className={cn(
                     "h-4 w-4 transition-transform duration-200",
-                    categoriesOpen && "rotate-180"
+                    categoriesOpen && "rotate-180",
                   )}
                 />
               </DropdownMenuTrigger>
@@ -223,14 +178,13 @@ export function Navbar() {
                     <h3 className="text-sm font-semibold text-neutral-900">
                       Explore Categories
                     </h3>
-
                     <p className="mt-0.5 text-xs text-neutral-500">
                       Find digital products for your next project.
                     </p>
                   </div>
 
                   <Link
-                    href="/products"
+                    href="/categories"
                     onClick={() => setCategoriesOpen(false)}
                     className="text-xs font-semibold text-[#ed6507] hover:underline"
                   >
@@ -242,9 +196,9 @@ export function Navbar() {
                   {categories.map((category) => (
                     <Link
                       key={category}
-                      href={`/?category=${encodeURIComponent(category)}#marketplace`}
+                      href={`/products?category=${encodeURIComponent(category)}`}
                       onClick={() => setCategoriesOpen(false)}
-                      className="rounded-lg px-3 py-2.5 text-xs font-medium text-neutral-700 transition-colors hover:bg-[#ed6507]/10 hover:text-[#ed6507]"
+                      className="rounded-lg px-3 py-2 text-xs font-medium text-neutral-700 transition-colors hover:bg-[#ed6507]/10 hover:text-[#ed6507]"
                     >
                       {category}
                     </Link>
@@ -253,15 +207,14 @@ export function Navbar() {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Dashboard */}
             {isAuthenticated && (
               <Link
                 href={dashboardHref}
                 className={cn(
-                  "rounded-full px-4 py-2 text-sm font-medium transition-colors",
+                  "rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
                   pathname.startsWith("/dashboard")
                     ? "bg-[#ed6507]/10 text-[#ed6507]"
-                    : "text-neutral-600 hover:bg-neutral-100 hover:text-black"
+                    : "text-neutral-600 hover:bg-neutral-100 hover:text-black",
                 )}
               >
                 Dashboard
@@ -271,21 +224,31 @@ export function Navbar() {
 
           {/* Right Side Actions */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-
-            {/* Loading State */}
             {isLoading ? (
               <div className="h-9 w-9 animate-pulse rounded-full bg-neutral-100 sm:w-28" />
             ) : isAuthenticated && user ? (
               <div className="flex items-center gap-1 sm:gap-1.5">
+                {role === "buyer" && (
+                  <Link
+                    href={cartHref}
+                    aria-label="Shopping cart"
+                    className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-[#ed6507]"
+                  >
+                    <ShoppingCart className="h-[18px] w-[18px]" />
+                    {counts.cart > 0 && (
+                      <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-black px-1 text-[10px] font-bold text-white">
+                        {counts.cart > 9 ? "9+" : counts.cart}
+                      </span>
+                    )}
+                  </Link>
+                )}
 
-                {/* Notifications */}
                 <Link
                   href={`${dashboardHref}/notifications`}
                   aria-label="Notifications"
                   className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-[#ed6507]"
                 >
                   <Bell className="h-[18px] w-[18px]" />
-
                   {counts.unreadNotifications > 0 && (
                     <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#ed6507] px-1 text-[10px] font-bold text-white">
                       {counts.unreadNotifications > 9
@@ -295,24 +258,19 @@ export function Navbar() {
                   )}
                 </Link>
 
-                {/* Saved Products */}
                 <Link
                   href={savedHref}
                   aria-label="Saved products"
                   className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-[#ed6507]"
                 >
                   <Bookmark className="h-[18px] w-[18px]" />
-
                   {counts.wishlist > 0 && (
                     <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#ed6507] px-1 text-[10px] font-bold text-white">
-                      {counts.wishlist > 9
-                        ? "9+"
-                        : counts.wishlist}
+                      {counts.wishlist > 9 ? "9+" : counts.wishlist}
                     </span>
                   )}
                 </Link>
 
-                {/* Profile Dropdown */}
                 <DropdownMenu>
                   <DropdownMenuTrigger
                     aria-label="Open account menu"
@@ -327,15 +285,12 @@ export function Navbar() {
                         className="object-cover"
                       />
                     </span>
-
                     <span className="hidden max-w-[110px] truncate text-xs font-semibold text-neutral-900 xl:block">
                       {user.name}
                     </span>
-
                     <span className="hidden rounded-full bg-[#ed6507]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#ed6507] sm:inline-block">
                       {role}
                     </span>
-
                     <ChevronDown className="hidden h-3.5 w-3.5 text-neutral-500 sm:block" />
                   </DropdownMenuTrigger>
 
@@ -354,12 +309,10 @@ export function Navbar() {
                             className="object-cover"
                           />
                         </span>
-
                         <div className="min-w-0">
                           <p className="truncate text-sm font-semibold text-black">
                             {user.name}
                           </p>
-
                           <p className="truncate text-xs text-neutral-500">
                             {user.email}
                           </p>
@@ -377,10 +330,18 @@ export function Navbar() {
                       Dashboard
                     </DropdownMenuItem>
 
+                    {role === "buyer" && (
+                      <DropdownMenuItem
+                        onClick={() => router.push("/cart")}
+                        className="cursor-pointer"
+                      >
+                        <ShoppingCart className="mr-2 h-4 w-4" />
+                        Cart ({counts.cart})
+                      </DropdownMenuItem>
+                    )}
+
                     <DropdownMenuItem
-                      onClick={() =>
-                        router.push("/dashboard/buyer/saved")
-                      }
+                      onClick={() => router.push("/dashboard/buyer/saved")}
                       className="cursor-pointer"
                     >
                       <Bookmark className="mr-2 h-4 w-4" />
@@ -388,9 +349,7 @@ export function Navbar() {
                     </DropdownMenuItem>
 
                     <DropdownMenuItem
-                      onClick={() =>
-                        router.push(`${dashboardHref}/profile`)
-                      }
+                      onClick={() => router.push(`${dashboardHref}/profile`)}
                       className="cursor-pointer"
                     >
                       <UserIcon className="mr-2 h-4 w-4" />
@@ -410,7 +369,6 @@ export function Navbar() {
                 </DropdownMenu>
               </div>
             ) : (
-              /* Guest Actions */
               <div className="hidden items-center gap-2 sm:flex">
                 <Link
                   href="/login"
@@ -418,7 +376,6 @@ export function Navbar() {
                 >
                   Sign In
                 </Link>
-
                 <Link
                   href="/register"
                   className="inline-flex items-center gap-1.5 rounded-full bg-[#ed6507] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#d95804]"
@@ -429,7 +386,6 @@ export function Navbar() {
               </div>
             )}
 
-            {/* Mobile Menu Button */}
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
@@ -438,11 +394,7 @@ export function Navbar() {
               aria-controls="mobile-primary-nav"
               className="inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-800 transition-colors hover:bg-neutral-100 lg:hidden"
             >
-              {mobileOpen ? (
-                <X className="h-5 w-5" />
-              ) : (
-                <Menu className="h-5 w-5" />
-              )}
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
         </div>
@@ -453,13 +405,9 @@ export function Navbar() {
             id="mobile-primary-nav"
             className="border-t border-neutral-100 bg-white pb-4 pt-3 lg:hidden"
           >
-            <nav
-              aria-label="Mobile Navigation"
-              className="flex flex-col gap-1"
-            >
+            <nav aria-label="Mobile Navigation" className="flex flex-col gap-1">
               {NAV_LINKS.map((item) => {
-                const active = isLinkActive(item.hash);
-
+                const active = isLinkActive(item.href);
                 return (
                   <Link
                     key={item.href}
@@ -469,7 +417,7 @@ export function Navbar() {
                       "rounded-xl px-3 py-3 text-sm font-medium transition-colors",
                       active
                         ? "bg-[#ed6507]/10 text-[#ed6507]"
-                        : "text-neutral-700 hover:bg-neutral-100"
+                        : "text-neutral-700 hover:bg-neutral-100",
                     )}
                   >
                     {item.label}
@@ -477,34 +425,37 @@ export function Navbar() {
                 );
               })}
 
-              {/* Mobile Categories */}
               <div>
                 <button
                   type="button"
-                  onClick={() =>
-                    setCategoriesOpen((prev) => !prev)
-                  }
+                  onClick={() => setCategoriesOpen((prev) => !prev)}
                   aria-expanded={categoriesOpen}
                   className="flex w-full items-center justify-between rounded-xl px-3 py-3 text-sm font-medium text-neutral-700 transition-colors hover:bg-neutral-100"
                 >
                   Categories
-
                   <ChevronDown
                     className={cn(
                       "h-4 w-4 transition-transform",
-                      categoriesOpen && "rotate-180"
+                      categoriesOpen && "rotate-180",
                     )}
                   />
                 </button>
 
                 {categoriesOpen && (
                   <div className="mt-1 grid grid-cols-2 gap-1 rounded-xl bg-neutral-50 p-2">
+                    <Link
+                      href="/categories"
+                      onClick={closeMobileMenu}
+                      className="col-span-2 rounded-lg px-3 py-2 text-xs font-semibold text-[#ed6507] hover:bg-white"
+                    >
+                      All Categories
+                    </Link>
                     {categories.map((category) => (
                       <Link
                         key={category}
-                        href={`/?category=${encodeURIComponent(category)}#marketplace`}
+                        href={`/products?category=${encodeURIComponent(category)}`}
                         onClick={closeMobileMenu}
-                        className="rounded-lg px-3 py-2.5 text-xs font-medium text-neutral-600 transition-colors hover:bg-white hover:text-[#ed6507]"
+                        className="rounded-lg px-3 py-2 text-xs font-medium text-neutral-600 transition-colors hover:bg-white hover:text-[#ed6507]"
                       >
                         {category}
                       </Link>
@@ -513,7 +464,6 @@ export function Navbar() {
                 )}
               </div>
 
-              {/* Mobile Dashboard */}
               {isAuthenticated && (
                 <Link
                   href={dashboardHref}
@@ -524,7 +474,6 @@ export function Navbar() {
                 </Link>
               )}
 
-              {/* Mobile Account Links */}
               {isAuthenticated ? (
                 <div className="mt-2 grid grid-cols-2 gap-2 border-t border-neutral-100 pt-3">
                   <Link
@@ -535,7 +484,6 @@ export function Navbar() {
                     <Bookmark className="h-4 w-4" />
                     Saved
                   </Link>
-
                   <Link
                     href={`${dashboardHref}/notifications`}
                     onClick={closeMobileMenu}
@@ -554,7 +502,6 @@ export function Navbar() {
                   >
                     Sign In
                   </Link>
-
                   <Link
                     href="/register"
                     onClick={closeMobileMenu}

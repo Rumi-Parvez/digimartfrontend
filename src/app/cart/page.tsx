@@ -1,0 +1,241 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, Loader2, Package, ShoppingCart, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { api, ApiResponse, getErrorMessage } from "@/lib/api";
+import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "@/components/layout/footer";
+
+interface CartItem {
+  productId: string;
+  name: string;
+  slug: string;
+  thumbnail?: string | null;
+  category: string;
+  fileType: string;
+  sellerName: string;
+  regularPrice: number;
+  unitPrice: number;
+}
+
+interface CartPayload {
+  items: CartItem[];
+  unavailable: Array<{ productId: string; name?: string; reason?: string }>;
+  summary: {
+    itemCount: number;
+    subtotal: number;
+    discountTotal: number;
+    total: number;
+    currency: string;
+  };
+}
+
+export default function CartPage() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+
+  const cartQuery = useQuery({
+    queryKey: ["cart", "list"],
+    queryFn: async () => {
+      const res = await api.get<ApiResponse<CartPayload>>("/cart");
+      return res.data.data;
+    },
+  });
+
+  const removeMutation = useMutation({
+    mutationFn: async (productId: string) => {
+      const res = await api.delete<ApiResponse<CartPayload>>(`/cart/items/${productId}`);
+      return res.data.data;
+    },
+    onSuccess: (nextCart) => {
+      queryClient.setQueryData(["cart", "list"], nextCart);
+      void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      toast.success("Item removed from cart");
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const clearMutation = useMutation({
+    mutationFn: async () => {
+      const res = await api.delete<ApiResponse<CartPayload>>("/cart");
+      return res.data.data;
+    },
+    onSuccess: (nextCart) => {
+      queryClient.setQueryData(["cart", "list"], nextCart);
+      void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      toast.success("Cart cleared");
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const checkoutMutation = useMutation({
+    mutationFn: async () => {
+      const res = await api.post<ApiResponse<{ orderId: string }>>("/orders", {
+        fromCart: true,
+      });
+      return res.data.data;
+    },
+    onSuccess: (order) => {
+      void queryClient.invalidateQueries({ queryKey: ["cart"] });
+      void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      void queryClient.invalidateQueries({ queryKey: ["buyer", "purchases"] });
+      toast.success(`Order ${order.orderId} created as pending`);
+      router.push(`/checkout?orderId=${encodeURIComponent(order.orderId)}`);
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const cart = cartQuery.data;
+  const items = cart?.items || [];
+
+  return (
+    <div className="flex min-h-screen flex-col bg-white text-[#0a0a0a]">
+      <Navbar />
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6">
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-5">
+          <div>
+            <h1 className="text-3xl font-extrabold tracking-tight text-black">
+              Shopping Cart
+            </h1>
+            <p className="mt-1 text-sm text-neutral-500">
+              Live prices verified against the DigiMart catalog
+            </p>
+          </div>
+          {items.length > 0 && (
+            <button
+              type="button"
+              onClick={() => clearMutation.mutate()}
+              disabled={clearMutation.isPending}
+              className="text-xs font-semibold text-red-600 hover:underline"
+            >
+              Clear Cart
+            </button>
+          )}
+        </div>
+
+        {cartQuery.isLoading ? (
+          <div className="h-64 animate-pulse rounded-2xl bg-neutral-100" />
+        ) : items.length === 0 ? (
+          <div className="glass-panel flex flex-col items-center justify-center rounded-3xl py-16 text-center">
+            <ShoppingCart className="mb-3 h-10 w-10 text-neutral-300" />
+            <h2 className="text-lg font-bold text-black">Your cart is empty</h2>
+            <p className="mt-1 text-xs text-neutral-500">
+              Browse verified digital assets and add items to your cart.
+            </p>
+            <Link
+              href="/products"
+              className="mt-5 rounded-full bg-[#ed6507] px-6 py-2.5 text-xs font-semibold text-white hover:bg-[#d95804]"
+            >
+              Explore Products
+            </Link>
+          </div>
+        ) : (
+          <div className="grid gap-8 lg:grid-cols-12">
+            <div className="space-y-3 lg:col-span-8">
+              {items.map((item) => (
+                <div
+                  key={item.productId}
+                  className="glass-panel flex flex-col gap-4 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50">
+                      {item.thumbnail ? (
+                        <Image
+                          src={item.thumbnail}
+                          alt={item.name}
+                          fill
+                          sizes="96px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-neutral-300">
+                          <Package className="h-5 w-5" />
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <Link
+                        href={`/products/${item.slug}`}
+                        className="text-sm font-bold text-black hover:text-[#ed6507]"
+                      >
+                        {item.name}
+                      </Link>
+                      <p className="mt-0.5 text-xs text-neutral-500">
+                        {item.category} · {item.fileType.toUpperCase()} · by {item.sellerName}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4 sm:justify-end">
+                    <span className="text-base font-extrabold text-black">
+                      ${item.unitPrice.toFixed(2)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeMutation.mutate(item.productId)}
+                      aria-label={`Remove ${item.name}`}
+                      className="rounded-lg border border-neutral-200 p-2 text-neutral-500 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="lg:col-span-4">
+              <div className="glass-panel rounded-2xl p-6 space-y-4">
+                <h2 className="text-base font-bold text-black">Order Summary</h2>
+                <div className="space-y-2 border-y border-neutral-200 py-4 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-neutral-500">Subtotal</span>
+                    <span className="font-semibold text-black">
+                      ${cart?.summary.subtotal.toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-neutral-500">Discounts</span>
+                    <span className="font-semibold text-emerald-600">
+                      -${cart?.summary.discountTotal.toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between text-base font-extrabold">
+                  <span>Total</span>
+                  <span className="text-[#ed6507]">
+                    ${cart?.summary.total.toFixed(2)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={checkoutMutation.isPending}
+                  onClick={() => checkoutMutation.mutate()}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#ed6507] py-3 text-sm font-semibold text-white hover:bg-[#d95804] disabled:opacity-60"
+                >
+                  {checkoutMutation.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ArrowRight className="h-4 w-4" />
+                  )}
+                  <span>Create Pending Order</span>
+                </button>
+                <p className="text-[11px] leading-relaxed text-neutral-500">
+                  Orders are created as <strong className="text-black">pending</strong>{" "}
+                  while payment gateway integration is finalized.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      <Footer />
+    </div>
+  );
+}
