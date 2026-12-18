@@ -172,37 +172,37 @@ export function ProductCard({ product }: { product: ProductCardData }) {
             </div>
           </div>
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-baseline gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
               {product.price === 0 ? (
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wide text-emerald-700 border border-emerald-200">
+                <span className="whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-extrabold uppercase tracking-wide text-emerald-700 border border-emerald-200">
                   Free
                 </span>
               ) : (
-                <span className="text-lg font-extrabold text-black">
+                <span className="whitespace-nowrap text-lg font-extrabold text-black">
                   ${product.price.toFixed(2)}
                 </span>
               )}
               {hasDiscount && (
-                <span className="text-xs text-neutral-400 line-through">
+                <span className="whitespace-nowrap text-xs text-neutral-400 line-through">
                   ${product.regularPrice.toFixed(2)}
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="ml-auto flex shrink-0 items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleCart}
                 title="Add to cart"
                 aria-label="Add to cart"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-700 transition-colors hover:border-[#ed6507] hover:text-[#ed6507]"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-700 transition-colors hover:border-[#ed6507] hover:text-[#ed6507]"
               >
                 <ShoppingCart className="h-3.5 w-3.5" />
               </button>
               <Link
                 href={`/products/${product.slug}`}
-                className="rounded-full bg-[#0a0a0a] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#ed6507]"
+                className="whitespace-nowrap rounded-full bg-[#0a0a0a] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#ed6507] sm:px-3.5"
               >
                 View Details
               </Link>

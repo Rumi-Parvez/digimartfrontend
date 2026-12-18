@@ -6,7 +6,7 @@ import {
   useReducedMotion,
   useScroll,
   useSpring,
-} from "framer-motion";
+} from "motion/react";
 
 interface MotionRevealProps {
   children: React.ReactNode;
@@ -56,7 +56,7 @@ export function ScrollProgressBar() {
     <motion.div
       aria-hidden="true"
       style={{ scaleX, transformOrigin: "0% 50%" }}
-      className="fixed left-0 right-0 top-0 z-[60] h-[2px] bg-[#ed6507] pointer-events-none"
+      className="pointer-events-none fixed left-0 right-0 top-0 z-[60] h-[2px] bg-[#ed6507]"
     />
   );
 }

@@ -1,13 +1,16 @@
-import { Navbar } from "@/components/layout/navbar";
-import { Footer } from "@/components/layout/footer";
-import { HeroSection } from "@/components/home/hero-section";
-import { WhyChooseSection } from "@/components/home/why-choose-section";
 import { CategoriesSection } from "@/components/home/categories-section";
-import { FeaturedProductsSection } from "@/components/home/featured-products-section";
-import { TrendingRecentSection } from "@/components/home/trending-recent-section";
 import { CreatorsSection } from "@/components/home/creators-section";
-import { TestimonialsSection } from "@/components/home/testimonials-section";
+import { FeaturedProductsSection } from "@/components/home/featured-products-section";
+import { HeroSection } from "@/components/home/hero-section";
+import { HowItWorksSection } from "@/components/home/how-it-works-section";
 import { SellerCtaSection } from "@/components/home/seller-cta-section";
+import { TestimonialsSection } from "@/components/home/testimonials-section";
+import { ToolsMarqueeSection } from "@/components/home/tools-marquee-section";
+import { TrendingRecentSection } from "@/components/home/trending-recent-section";
+import { WhyChooseSection } from "@/components/home/why-choose-section";
+import { WorkflowsSection } from "@/components/home/workflows-section";
+import { Footer } from "@/components/layout/footer";
+import { Navbar } from "@/components/layout/navbar";
 
 export default function HomePage() {
   return (
@@ -15,10 +18,15 @@ export default function HomePage() {
       <Navbar />
       <main className="flex flex-1 flex-col">
         <HeroSection />
-        <WhyChooseSection />
-        <CategoriesSection />
-        <FeaturedProductsSection />
         <TrendingRecentSection />
+        <CategoriesSection />
+        <WhyChooseSection />
+        
+        <ToolsMarqueeSection />
+        
+        <FeaturedProductsSection />
+        <WorkflowsSection />
+        <HowItWorksSection />
         <CreatorsSection />
         <TestimonialsSection />
         <SellerCtaSection />

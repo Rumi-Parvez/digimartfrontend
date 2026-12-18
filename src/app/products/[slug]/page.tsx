@@ -28,6 +28,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { CopyButton } from "@/components/shared/copy-button";
 import { MotionReveal } from "@/components/shared/motion-reveal";
+import { SharePanel } from "@/components/shared/share-panel";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
@@ -499,6 +500,15 @@ export default function ProductDetailPage() {
                     </div>
                     <ChevronRight className="h-4 w-4 shrink-0 text-neutral-400" />
                   </Link>
+
+                  {/* Product Social Sharing + Unique QR Code */}
+                  <SharePanel
+                    path={`/products/${product.slug}`}
+                    title={product.name}
+                    description={product.shortDescription}
+                    qrFileName={`digimart-${product.slug}-qr`}
+                    heading="Share Product & QR Code"
+                  />
                 </div>
               </div>
             </div>

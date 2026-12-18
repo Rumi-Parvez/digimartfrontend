@@ -11,16 +11,30 @@ interface DownloadItem {
   orderId: string;
   productId: string;
   name: string;
-  fileType?: string;
+  slug?: string | null;
+  thumbnail?: string | null;
+  sellerName?: string | null;
+  fileName?: string | null;
+  fileType?: string | null;
+  fileSize?: number | null;
   downloadCount: number;
   lastDownloadedAt?: string | null;
+  purchasedAt?: string | null;
+}
+
+interface DownloadsPayload {
+  items: DownloadItem[];
+  summary: {
+    downloadableCount: number;
+    downloadedCount: number;
+  };
 }
 
 export default function BuyerDownloadsPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["buyer", "downloads"],
     queryFn: async () => {
-      const res = await api.get<ApiResponse<DownloadItem[]>>("/dashboard/buyer/downloads");
+      const res = await api.get<ApiResponse<DownloadsPayload>>("/dashboard/buyer/downloads");
       return res.data.data;
     },
   });
@@ -41,7 +55,7 @@ export default function BuyerDownloadsPage() {
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
-  const items = data || [];
+  const items = data?.items || [];
 
   return (
     <DashboardShell

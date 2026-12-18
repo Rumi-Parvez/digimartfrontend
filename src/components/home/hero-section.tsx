@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { useQuery } from "@tanstack/react-query";
+import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -26,6 +27,8 @@ import {
 } from "lucide-react";
 import logoIcon from "@/assets/logos/digimartpnglogojust.png";
 import { useHomeData } from "@/hooks/use-home-data";
+import { api, ApiResponse } from "@/lib/api";
+import { ProductCardData } from "@/components/products/product-card";
 
 const ECOSYSTEM_STACK = [
   "Next.js 16",
@@ -48,10 +51,31 @@ const MOCKUP_NAV = [
 
 export function HeroSection() {
   const router = useRouter();
-  const { data } = useHomeData();
+  const { data, isLoading: homeLoading } = useHomeData();
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const prefersReduced = useReducedMotion();
   const heroRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  const { data: searchResult, isLoading: searchLoading } = useQuery({
+    queryKey: ["public", "hero-search", debouncedSearch],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        search: debouncedSearch,
+        limit: "6",
+        sort: "popular",
+      });
+      const res = await api.get<ApiResponse<ProductCardData[]>>(`/products?${params}`);
+      return res.data;
+    },
+    enabled: debouncedSearch.length > 0,
+    staleTime: 30 * 1000,
+  });
 
   const { scrollYProgress } = useScroll({
     target: heroRef,
@@ -63,7 +87,13 @@ export function HeroSection() {
   const frameScale = useTransform(scrollYProgress, [0, 1], [1, 0.985]);
 
   const stats = data?.stats;
-  const rows = (data?.featured || data?.recent || []).slice(0, 6);
+  const isSearching = debouncedSearch.length > 0;
+  const baseRows = (data?.featured || data?.recent || []).slice(0, 6);
+  const rows = isSearching ? searchResult?.data || [] : baseRows;
+  const isTableLoading = isSearching ? searchLoading : homeLoading;
+  const catalogCount = isSearching
+    ? searchResult?.meta?.total ?? rows.length
+    : stats?.approvedProducts ?? rows.length;
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -256,7 +286,7 @@ export function HeroSection() {
                     Catalog
                   </h2>
                   <span className="rounded-md border border-neutral-200 bg-neutral-50 px-2 py-0.5 text-[11px] font-semibold text-neutral-600">
-                    All · {stats?.approvedProducts ?? rows.length}
+                    {isSearching ? "Matches" : "All"} · {catalogCount}
                   </span>
                 </div>
 
@@ -338,7 +368,7 @@ export function HeroSection() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100">
-                    {rows.length === 0 ? (
+                    {isTableLoading ? (
                       Array.from({ length: 4 }).map((_, i) => (
                         <tr key={i}>
                           <td colSpan={6} className="py-3.5">
@@ -346,6 +376,14 @@ export function HeroSection() {
                           </td>
                         </tr>
                       ))
+                    ) : rows.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-8 text-center text-xs text-neutral-500">
+                          {isSearching
+                            ? `No assets match "${debouncedSearch}".`
+                            : "No approved products published yet."}
+                        </td>
+                      </tr>
                     ) : (
                       rows.map((p) => (
                         <tr

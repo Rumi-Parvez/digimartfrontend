@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { ArrowUpRight, Flame, Sparkles } from "lucide-react";
 import { useHomeData } from "@/hooks/use-home-data";
 import { ProductCard } from "@/components/products/product-card";
@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 export function TrendingRecentSection() {
   const { data, isLoading } = useHomeData();
   const [tab, setTab] = useState<"trending" | "recent">("trending");
+  const tabLayoutId = useId();
 
   const items = tab === "trending" ? data?.trending || [] : data?.recent || [];
 
@@ -30,7 +31,7 @@ export function TrendingRecentSection() {
             >
               {tab === "trending" && (
                 <motion.span
-                  layoutId="homeTrendingTab"
+                  layoutId={`homeTrendingTab-${tabLayoutId}`}
                   transition={{ type: "spring", stiffness: 380, damping: 30 }}
                   className="absolute inset-0 rounded-full bg-[#ed6507]"
                 />
@@ -49,7 +50,7 @@ export function TrendingRecentSection() {
             >
               {tab === "recent" && (
                 <motion.span
-                  layoutId="homeTrendingTab"
+                  layoutId={`homeTrendingTab-${tabLayoutId}`}
                   transition={{ type: "spring", stiffness: 380, damping: 30 }}
                   className="absolute inset-0 rounded-full bg-[#ed6507]"
                 />
