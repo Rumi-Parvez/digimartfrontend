@@ -16,6 +16,10 @@ interface AuthShellProps {
   subtitle: string;
   characterImage: StaticImageData;
   children: React.ReactNode;
+  /** Pause the automatic redirect after authentication (e.g. while finishing role setup). */
+  disableAutoRedirect?: boolean;
+  /** Optional helper text shown under the social sign-in buttons. */
+  socialNotice?: string;
 }
 
 export function AuthShell({
@@ -23,6 +27,8 @@ export function AuthShell({
   subtitle,
   characterImage,
   children,
+  disableAutoRedirect = false,
+  socialNotice,
 }: AuthShellProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -31,10 +37,10 @@ export function AuthShell({
   const [socialLoading, setSocialLoading] = useState<"google" | "github" | null>(null);
 
   useEffect(() => {
-    if (!isLoading && isAuthenticated) {
+    if (!isLoading && isAuthenticated && !disableAutoRedirect) {
       router.replace(redirectTarget);
     }
-  }, [isAuthenticated, isLoading, redirectTarget, router]);
+  }, [isAuthenticated, isLoading, disableAutoRedirect, redirectTarget, router]);
 
   const handleSocial = async (provider: "google" | "github") => {
     setSocialLoading(provider);
@@ -117,6 +123,12 @@ export function AuthShell({
               <span>GitHub</span>
             </button>
           </div>
+
+          {socialNotice && (
+            <p className="mt-2.5 rounded-xl bg-neutral-50 px-3 py-2 text-[11px] leading-relaxed text-neutral-500">
+              {socialNotice}
+            </p>
+          )}
 
           <div className="my-6 flex items-center gap-3">
             <div className="h-px flex-1 bg-neutral-200" />
