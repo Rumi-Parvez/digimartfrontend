@@ -100,7 +100,7 @@ export const LEGAL_PAGES: Record<string, InfoPageConfig> = {
       {
         heading: "1. Account Roles & Eligibility",
         paragraphs: [
-          "All newly registered accounts begin with the Buyer role. Buyers may apply to become verified Sellers through the Creator Application workflow; promotions require administrator review.",
+          "New accounts can register directly as a Buyer or Seller (administrator accounts are never self-selected). Buyers may also apply to become verified Sellers later through the Creator Application workflow; those promotions require administrator review.",
         ],
         bullets: [
           "You must provide accurate registration details and keep session credentials confidential.",
@@ -353,7 +353,7 @@ export const RESOURCE_PAGES: Record<string, InfoPageConfig> = {
       {
         heading: "2. Account & Role Upgrades",
         paragraphs: [
-          "Want to sell digital assets? Open your Buyer Dashboard and submit the Become a Seller application. An administrator will review your store request promptly.",
+          "Want to sell digital assets? You can register directly as a Seller, or open your Buyer Dashboard and submit the Become a Seller application. An administrator will review your store request promptly.",
         ],
       },
     ],
@@ -391,7 +391,14 @@ export const RESOURCE_PAGES: Record<string, InfoPageConfig> = {
       "Best practices for preparing, pricing, and publishing high-converting digital assets on DigiMart.",
     sections: [
       {
-        heading: "1. Preparing Your Package",
+        heading: "1. Creating Your Creator Account",
+        bullets: [
+          "Sign up directly as a Seller during registration to open your seller workspace immediately.",
+          "Already registered as a buyer? Apply through the Become a Seller page — your buyer profile details are pre-filled for admin review.",
+        ],
+      },
+      {
+        heading: "2. Preparing Your Package",
         bullets: [
           "Bundle clean, well-documented files in standard archives (ZIP, FIG, PDF, etc.).",
           "Upload crisp preview images and write a clear short and full description.",
@@ -399,7 +406,7 @@ export const RESOURCE_PAGES: Record<string, InfoPageConfig> = {
         ],
       },
       {
-        heading: "2. Moderation & Earnings",
+        heading: "3. Moderation & Earnings",
         paragraphs: [
           "New products start in pending status until approved by an admin. Creators earn 90% of every verified paid sale, tracked live in the Seller Earnings dashboard.",
         ],

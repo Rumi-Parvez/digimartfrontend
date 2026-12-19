@@ -13,11 +13,11 @@ import {
 const FAQS = [
   {
     q: "What role do new accounts receive when signing up?",
-    a: "Every newly registered account (via Email/Password, Google, or GitHub) starts with the Buyer role. You can apply to become a Seller anytime from your Buyer dashboard.",
+    a: "Email/password registration lets you choose Buyer or Seller directly. Google and GitHub sign-ups start with the Buyer role. Admin accounts are never self-selected — they can only be created by seed scripts or promoted by an existing administrator.",
   },
   {
     q: "How do I become a Seller on DigiMart?",
-    a: "Open your Buyer dashboard, navigate to Become a Seller, and submit your store details. Once an administrator approves your application, your account immediately gains Seller access.",
+    a: "Choose Seller while registering to open your seller workspace immediately, or if you already have a buyer account, open your Buyer dashboard, go to Become a Seller, and submit your pre-filled store details. Once an administrator approves that application, your account immediately gains Seller access.",
   },
   {
     q: "Why do newly uploaded products start as pending?",
