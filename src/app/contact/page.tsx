@@ -3,12 +3,13 @@
 import React, { useState } from "react";
 import { Loader2, Mail, Send } from "lucide-react";
 import { toast } from "sonner";
-import { api, getErrorMessage } from "@/lib/api";
+
 import { InfoDocLayout } from "@/components/shared/info-doc-layout";
-import { COMPANY_SIDEBAR } from "@/data/info-pages";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { COMPANY_SIDEBAR } from "@/data/info-pages";
+import { api, getErrorMessage } from "@/lib/api";
 
 export default function ContactPage() {
   const [name, setName] = useState("");
@@ -39,7 +40,7 @@ export default function ContactPage() {
       breadcrumbLabel="Contact"
       title="Contact & Support"
       intro="Have a question about an order, seller onboarding, licensing, or partnerships? Reach our support team directly."
-      copyEmail="support@digimart.app"
+      copyEmail="support@digimart.com"
       sidebarLinks={COMPANY_SIDEBAR}
       activeHref="/contact"
       sections={[
@@ -49,9 +50,9 @@ export default function ContactPage() {
             "Use the copyable support email above or send your inquiry using the form below. Messages go directly to DigiMart administrators.",
           ],
           bullets: [
-            "General & Order Support: support@digimart.app",
-            "Legal & Copyright Notices: legal@digimart.app",
-            "Creator Partnerships: partners@digimart.app",
+            "General & Order Support: support@digimart.com",
+            "Legal & Copyright Notices: legal@digimart.com",
+            "Creator Partnerships: partners@digimart.com",
           ],
         },
       ]}

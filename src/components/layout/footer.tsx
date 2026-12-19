@@ -192,11 +192,11 @@ export function Footer() {
           <div className="flex flex-wrap items-center gap-5">
 
             <a
-              href="mailto:support@digimart.app"
+              href="mailto:support@digimart.com"
               className="inline-flex items-center gap-2 transition-colors hover:text-[#ed6507]"
             >
               <Mail className="h-3.5 w-3.5" />
-              support@digimart.app
+              support@digimart.com
             </a>
 
             <Link

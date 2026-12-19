@@ -51,7 +51,7 @@ export const LEGAL_PAGES: Record<string, InfoPageConfig> = {
     title: "Privacy Policy",
     intro:
       "Your use of and access to DigiMart are subject to the following privacy practices; if you do not agree with how we handle account and order data, please discontinue use of the service.",
-    copyEmail: "privacy@digimart.app",
+    copyEmail: "privacy@digimart.com",
     sections: [
       {
         heading: "1. Introduction",
@@ -86,7 +86,7 @@ export const LEGAL_PAGES: Record<string, InfoPageConfig> = {
       {
         heading: "3. Your Rights",
         paragraphs: [
-          "You may update your profile details directly from your dashboard at any time or contact privacy@digimart.app for account data requests.",
+          "You may update your profile details directly from your dashboard at any time or contact privacy@digimart.com for account data requests.",
         ],
       },
     ],
@@ -199,7 +199,7 @@ export const LEGAL_PAGES: Record<string, InfoPageConfig> = {
     title: "Copyright & DMCA Policy",
     intro:
       "DigiMart respects intellectual property rights and removes unauthorized or infringing digital listings promptly.",
-    copyEmail: "legal@digimart.app",
+    copyEmail: "legal@digimart.com",
     sections: [
       {
         heading: "1. Creator Originality Warranty",
@@ -210,7 +210,7 @@ export const LEGAL_PAGES: Record<string, InfoPageConfig> = {
       {
         heading: "2. Filing a Takedown Notice",
         paragraphs: [
-          "If you believe a listing infringes your copyright, send a detailed notice to legal@digimart.app including the product URL/slug, proof of ownership, and your contact information.",
+          "If you believe a listing infringes your copyright, send a detailed notice to legal@digimart.com including the product URL/slug, proof of ownership, and your contact information.",
         ],
       },
     ],
@@ -271,7 +271,7 @@ export const COMPANY_PAGES: Record<string, InfoPageConfig> = {
     title: "Careers at DigiMart",
     intro:
       "Join a focused product engineering and creator-operations team shaping the future of digital commerce.",
-    copyEmail: "careers@digimart.app",
+    copyEmail: "careers@digimart.com",
     sections: [
       {
         heading: "1. How We Work",
@@ -294,7 +294,7 @@ export const COMPANY_PAGES: Record<string, InfoPageConfig> = {
     title: "Partnerships",
     intro:
       "Collaborate with DigiMart to bring curated template bundles, developer tooling, and design systems to global builders.",
-    copyEmail: "partners@digimart.app",
+    copyEmail: "partners@digimart.com",
     sections: [
       {
         heading: "1. Studio & Community Collaborations",
@@ -316,7 +316,7 @@ export const COMPANY_PAGES: Record<string, InfoPageConfig> = {
     title: "Press & Media",
     intro:
       "Official DigiMart brand guidelines, press contacts, and platform overview for journalists and publications.",
-    copyEmail: "press@digimart.app",
+    copyEmail: "press@digimart.com",
     sections: [
       {
         heading: "1. Brand Identity",
@@ -327,7 +327,7 @@ export const COMPANY_PAGES: Record<string, InfoPageConfig> = {
       {
         heading: "2. Media Inquiries",
         paragraphs: [
-          "For interviews, founder commentary, or platform metrics, reach out directly to press@digimart.app.",
+          "For interviews, founder commentary, or platform metrics, reach out directly to press@digimart.com.",
         ],
       },
     ],
@@ -340,7 +340,7 @@ export const RESOURCE_PAGES: Record<string, InfoPageConfig> = {
     title: "Help Center",
     intro:
       "Quick answers and step-by-step guidance for navigating DigiMart as a buyer or creator.",
-    copyEmail: "support@digimart.app",
+    copyEmail: "support@digimart.com",
     sections: [
       {
         heading: "1. Getting Started",

@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Bookmark, Package, ShoppingCart, Star } from "lucide-react";
+import { Bookmark, ShoppingCart, Star } from "lucide-react";
 import { toast } from "sonner";
 
 import defaultAvatar from "@/assets/digimartcherecter/smile-happy.png";
@@ -36,11 +36,13 @@ export function ProductCard({ product }: { product: ProductCardData }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { isAuthenticated, role } = useCurrentUser();
+  const [failedThumbnail, setFailedThumbnail] = React.useState<string | null>(null);
 
   const hasDiscount =
     typeof product.discountPrice === "number" &&
     product.discountPrice >= 0 &&
     product.discountPrice < product.regularPrice;
+  const thumbnail = product.thumbnail;
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -98,17 +100,25 @@ export function ProductCard({ product }: { product: ProductCardData }) {
         href={`/products/${product.slug}`}
         className="relative aspect-[16/10] w-full overflow-hidden border-b border-neutral-200 bg-neutral-50"
       >
-        {product.thumbnail ? (
+        {thumbnail && failedThumbnail !== thumbnail ? (
           <Image
-            src={product.thumbnail}
+            src={thumbnail}
             alt={product.name}
             fill
             sizes="(max-width: 768px) 100vw, 33vw"
             className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            onError={() => setFailedThumbnail(thumbnail)}
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-neutral-300">
-            <Package className="h-10 w-10" />
+          <div
+            role="img"
+            aria-label={`${product.name} preview unavailable`}
+            className="relative h-full w-full overflow-hidden bg-gradient-to-br from-white via-neutral-100 to-neutral-200"
+          >
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-[linear-gradient(120deg,transparent_25%,rgba(255,255,255,0.85)_48%,transparent_70%)]"
+            />
           </div>
         )}
         <div className="absolute left-3 top-3 flex items-center gap-1.5">

@@ -17,6 +17,7 @@ import {
   ChevronDown,
   ChevronRight,
   FileText,
+  Home,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -25,7 +26,6 @@ import {
   PanelLeftOpen,
   Search,
   SquarePen,
-  Store,
   Trash2,
   X,
 } from "lucide-react";
@@ -56,6 +56,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -482,14 +483,16 @@ function ChatSidebar({
             sideOffset={8}
             className="w-[240px] rounded-xl border border-neutral-200 bg-white p-1 shadow-none"
           >
-            <DropdownMenuLabel className="px-2 py-1.5">
-              <span className="block truncate text-xs font-semibold text-neutral-900">
-                {user.name}
-              </span>
-              <span className="mt-0.5 flex items-center gap-1.5 text-[11px] font-normal text-neutral-500">
-                <span className="capitalize">{role}</span> account
-              </span>
-            </DropdownMenuLabel>
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="px-2 py-1.5">
+                <span className="block truncate text-xs font-semibold text-neutral-900">
+                  {user.name}
+                </span>
+                <span className="mt-0.5 flex items-center gap-1.5 text-[11px] font-normal text-neutral-500">
+                  <span className="capitalize">{role}</span> account
+                </span>
+              </DropdownMenuLabel>
+            </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => onNavigate(`/dashboard/${role}`)}
@@ -502,8 +505,8 @@ function ChatSidebar({
               onClick={() => onNavigate("/")}
               className="cursor-pointer rounded-lg px-2 py-1.5 text-[13px]"
             >
-              <Store className="h-4 w-4 text-neutral-500" />
-              Back to store
+              <Home className="h-4 w-4 text-neutral-500" />
+              Home
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem

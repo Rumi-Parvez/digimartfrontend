@@ -110,6 +110,7 @@ export default function ProductDetailPage() {
   const { user, isAuthenticated, role } = useCurrentUser();
 
   const [activeImage, setActiveImage] = useState<string | null>(null);
+  const [failedImages, setFailedImages] = useState<string[]>([]);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
 
@@ -263,7 +264,11 @@ export default function ProductDetailPage() {
         (img): img is string => Boolean(img),
       )
     : [];
-  const mainImage = activeImage || gallery[0] || null;
+  const availableGallery = gallery.filter((image) => !failedImages.includes(image));
+  const mainImage =
+    (activeImage && availableGallery.includes(activeImage)
+      ? activeImage
+      : availableGallery[0]) || null;
   const hasDiscount =
     product &&
     typeof product.discountPrice === "number" &&
@@ -367,18 +372,32 @@ export default function ProductDetailPage() {
                           sizes="(max-width: 1024px) 100vw, 66vw"
                           className="object-cover"
                           priority
+                          onError={() =>
+                            setFailedImages((current) =>
+                              current.includes(mainImage)
+                                ? current
+                                : [...current, mainImage],
+                            )
+                          }
                         />
                       ) : (
-                        <div className="flex h-full items-center justify-center text-neutral-300">
-                          <Package className="h-14 w-14" />
+                        <div
+                          role="img"
+                          aria-label={`${product.name} preview unavailable`}
+                          className="relative h-full w-full overflow-hidden bg-gradient-to-br from-white via-neutral-100 to-neutral-200"
+                        >
+                          <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-[linear-gradient(120deg,transparent_25%,rgba(255,255,255,0.85)_48%,transparent_70%)]"
+                          />
                         </div>
                       )}
                     </div>
                   </div>
 
-                  {gallery.length > 1 && (
+                  {availableGallery.length > 1 && (
                     <div className="mt-3 flex flex-wrap gap-2.5">
-                      {gallery.map((img, i) => (
+                      {availableGallery.map((img, i) => (
                         <button
                           key={`${img}-${i}`}
                           type="button"
@@ -390,7 +409,18 @@ export default function ProductDetailPage() {
                               : "border-neutral-200 opacity-75 hover:opacity-100",
                           )}
                         >
-                          <Image src={img} alt="" fill sizes="96px" className="object-cover" />
+                          <Image
+                            src={img}
+                            alt=""
+                            fill
+                            sizes="96px"
+                            className="object-cover"
+                            onError={() =>
+                              setFailedImages((current) =>
+                                current.includes(img) ? current : [...current, img],
+                              )
+                            }
+                          />
                         </button>
                       ))}
                     </div>
