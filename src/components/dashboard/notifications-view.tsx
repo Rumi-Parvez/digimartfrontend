@@ -1,8 +1,9 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CheckCheck, Loader2 } from "lucide-react";
+import { ArrowUpRight, Bell, CheckCheck, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, ApiResponse, getErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -14,6 +15,28 @@ interface NotificationItem {
   type: string;
   read: boolean;
   createdAt: string;
+  link?: string | null;
+  meta?: Record<string, unknown> | null;
+}
+
+function notificationMetaChips(n: NotificationItem): string[] {
+  const meta = n.meta || {};
+  const chips: string[] = [];
+  if (typeof meta.orderId === "string" && meta.orderId) chips.push(`Order ${meta.orderId}`);
+  if (typeof meta.amount === "number") {
+    const currency = typeof meta.currency === "string" ? meta.currency : "USD";
+    chips.push(`$${meta.amount.toFixed(2)} ${currency}`);
+  }
+  if (typeof meta.status === "string" && meta.status) chips.push(`Status: ${meta.status}`);
+  if (typeof meta.transactionId === "string" && meta.transactionId) {
+    const short =
+      meta.transactionId.length > 24
+        ? `${meta.transactionId.slice(0, 12)}…${meta.transactionId.slice(-6)}`
+        : meta.transactionId;
+    chips.push(`Txn ${short}`);
+  }
+  if (typeof meta.reason === "string" && meta.reason) chips.push(meta.reason);
+  return chips;
 }
 
 export function NotificationsView() {
@@ -99,39 +122,77 @@ export function NotificationsView() {
         </div>
       ) : (
         <div className="divide-y divide-neutral-100">
-          {items.map((n) => (
-            <div
-              key={n.id}
-              className={cn(
-                "flex flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between",
-                !n.read && "bg-[#ed6507]/[0.03] -mx-3 px-3 rounded-xl",
-              )}
-            >
-              <div className="min-w-0 space-y-0.5">
-                <div className="flex items-center gap-2">
-                  {!n.read && (
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#ed6507]" />
+          {items.map((n) => {
+            const chips = notificationMetaChips(n);
+            const openLink = () => {
+              if (!n.read) markRead.mutate(n.id);
+            };
+            return (
+              <div
+                key={n.id}
+                className={cn(
+                  "flex flex-col gap-2 py-3.5 sm:flex-row sm:items-start sm:justify-between",
+                  !n.read && "bg-[#ed6507]/[0.03] -mx-3 px-3 rounded-xl",
+                )}
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex items-center gap-2">
+                    {!n.read && (
+                      <span className="h-2 w-2 shrink-0 rounded-full bg-[#ed6507]" />
+                    )}
+                    <p className="truncate text-sm font-semibold text-black">{n.title}</p>
+                  </div>
+                  <p className="text-xs leading-relaxed text-neutral-600">{n.message}</p>
+                  {chips.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {chips.map((chip, idx) => (
+                        <span
+                          key={`${chip}-${idx}`}
+                          className={cn(
+                            "max-w-full truncate rounded-full border px-2 py-0.5 text-[10px] font-medium",
+                            chip.startsWith("Status: failed")
+                              ? "border-red-200 bg-red-50 text-red-700"
+                              : chip.startsWith("Status: cancelled")
+                                ? "border-neutral-200 bg-neutral-50 text-neutral-600"
+                                : chip.startsWith("Status: paid")
+                                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                  : "border-neutral-200 bg-[#f7f7f8] text-neutral-700",
+                          )}
+                          title={chip}
+                        >
+                          {chip}
+                        </span>
+                      ))}
+                    </div>
                   )}
-                  <p className="truncate text-sm font-semibold text-black">
-                    {n.title}
+                  <p className="text-[11px] text-neutral-400">
+                    {new Date(n.createdAt).toLocaleString()}
                   </p>
                 </div>
-                <p className="text-xs text-neutral-600">{n.message}</p>
-                <p className="text-[11px] text-neutral-400">
-                  {new Date(n.createdAt).toLocaleString()}
-                </p>
+                <div className="flex shrink-0 items-center gap-2 self-start sm:flex-col sm:items-end">
+                  {n.link && (
+                    <Link
+                      href={n.link}
+                      onClick={openLink}
+                      className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-semibold text-black hover:border-[#ed6507] hover:text-[#ed6507]"
+                    >
+                      <span>Open</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
+                  {!n.read && (
+                    <button
+                      type="button"
+                      onClick={() => markRead.mutate(n.id)}
+                      className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 hover:border-[#ed6507] hover:text-[#ed6507]"
+                    >
+                      Mark read
+                    </button>
+                  )}
+                </div>
               </div>
-              {!n.read && (
-                <button
-                  type="button"
-                  onClick={() => markRead.mutate(n.id)}
-                  className="shrink-0 self-start rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 hover:border-[#ed6507] hover:text-[#ed6507] sm:self-center"
-                >
-                  Mark read
-                </button>
-              )}
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
