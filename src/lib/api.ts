@@ -32,10 +32,16 @@ export interface ApiResponse<T = unknown> {
 export function getErrorMessage(err: unknown, fallback = "Something went wrong"): string {
   if (err instanceof AxiosError) {
     const data = err.response?.data as
-      | { message?: string; error?: { message?: string }; details?: Array<{ message?: string }> }
+      | {
+          message?: string;
+          error?: { message?: string };
+          details?: Array<{ message?: string }>;
+          errors?: Array<{ message?: string }>;
+        }
       | undefined;
-    if (data?.details?.length && data.details[0]?.message) {
-      return data.details[0].message;
+    const fieldErrors = data?.errors || data?.details;
+    if (fieldErrors?.length && fieldErrors[0]?.message) {
+      return fieldErrors[0].message;
     }
     if (data?.message) return data.message;
     if (data?.error?.message) return data.error.message;
