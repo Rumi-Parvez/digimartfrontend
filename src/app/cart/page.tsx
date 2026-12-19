@@ -75,16 +75,30 @@ export default function CartPage() {
 
   const checkoutMutation = useMutation({
     mutationFn: async () => {
-      const res = await api.post<ApiResponse<{ orderId: string }>>("/orders", {
-        fromCart: true,
-      });
+      const res = await api.post<
+        ApiResponse<{
+          orderId: string;
+          status: string;
+          totalAmount: number;
+          payment?: { status?: string; gateway?: string | null };
+        }>
+      >("/orders", { fromCart: true });
       return res.data.data;
     },
     onSuccess: (order) => {
       void queryClient.invalidateQueries({ queryKey: ["cart"] });
       void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
       void queryClient.invalidateQueries({ queryKey: ["buyer", "purchases"] });
-      toast.success(`Order ${order.orderId} created as pending`);
+      const settledFree =
+        order.status === "paid" &&
+        order.payment?.status === "paid" &&
+        (order.payment?.gateway === "free" || Number(order.totalAmount) <= 0);
+      if (settledFree) {
+        toast.success("Free order confirmed — your downloads are ready");
+        router.push(`/payment/success?orderId=${encodeURIComponent(order.orderId)}`);
+        return;
+      }
+      toast.success(`Order ${order.orderId} created — continue to secure payment`);
       router.push(`/payment?orderId=${encodeURIComponent(order.orderId)}`);
     },
     onError: (err) => toast.error(getErrorMessage(err)),
@@ -223,11 +237,11 @@ export default function CartPage() {
                   ) : (
                     <ArrowRight className="h-4 w-4" />
                   )}
-                  <span>Create Pending Order</span>
+                  <span>Continue to Payment</span>
                 </button>
                 <p className="text-[11px] leading-relaxed text-neutral-500">
-                  Orders are created as <strong className="text-black">pending</strong>{" "}
-                  while payment gateway integration is finalized.
+                  Paid items are completed on Stripe&apos;s secure hosted checkout. Free items unlock
+                  instantly with no payment. Prices and totals are recalculated server-side.
                 </p>
               </div>
             </div>
