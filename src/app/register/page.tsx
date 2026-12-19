@@ -182,7 +182,7 @@ function RegisterForm() {
                   className={cn(
                     "group relative rounded-2xl border p-3.5 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ed6507]/50",
                     selected
-                      ? "border-[#ed6507] bg-[#ed6507]/[0.06] shadow-[0_10px_24px_-16px_rgba(237,101,7,0.7)]"
+                      ? "border-[#ed6507]"
                       : "border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50",
                   )}
                 >

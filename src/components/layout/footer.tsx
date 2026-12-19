@@ -222,7 +222,7 @@ export function Footer() {
       <div className="mt-10 w-full select-none overflow-hidden">
         <h2
           aria-label="DigiMart"
-          className="whitespace-nowrap text-center text-[19vw] font-black uppercase leading-[0.78] tracking-[-0.075em] text-[#171717]"
+          className="whitespace-nowrap text-center text-[20vw] font-medium uppercase leading-[0.78]  text-[#171717]"
         >
           DIGIMART
         </h2>

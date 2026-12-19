@@ -25,6 +25,7 @@ import {
   PanelLeftOpen,
   ShieldAlert,
   ShoppingBag,
+  Sparkles,
   TrendingUp,
   User as UserIcon,
   Users,
@@ -47,6 +48,7 @@ interface NavItem {
 const ROLE_NAV: Record<UserRole, NavItem[]> = {
   admin: [
     { label: "Overview", href: "/dashboard/admin", icon: LayoutDashboard },
+    { label: "Darwin AI", href: "/chat", icon: Sparkles },
     { label: "Users", href: "/dashboard/admin/users", icon: Users },
     { label: "Products", href: "/dashboard/admin/products", icon: Package },
     { label: "Seller Apps", href: "/dashboard/admin/seller-applications", icon: FileCheck2 },
@@ -62,6 +64,7 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
   ],
   seller: [
     { label: "Overview", href: "/dashboard/seller", icon: LayoutDashboard },
+    { label: "Darwin AI", href: "/chat", icon: Sparkles },
     { label: "My Products", href: "/dashboard/seller/products", icon: Package },
     { label: "Sales", href: "/dashboard/seller/sales", icon: TrendingUp },
     { label: "Earnings", href: "/dashboard/seller/earnings", icon: DollarSign },
@@ -73,6 +76,7 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
   ],
   buyer: [
     { label: "Overview", href: "/dashboard/buyer", icon: LayoutDashboard },
+    { label: "Darwin AI", href: "/chat", icon: Sparkles },
     { label: "Purchases", href: "/dashboard/buyer/purchases", icon: ShoppingBag },
     { label: "Downloads", href: "/dashboard/buyer/downloads", icon: Download },
     { label: "Saved", href: "/dashboard/buyer/saved", icon: Bookmark },

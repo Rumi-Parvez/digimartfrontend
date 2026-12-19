@@ -29,6 +29,7 @@ import logoIcon from "@/assets/logos/digimartpnglogojust.png";
 import { useHomeData } from "@/hooks/use-home-data";
 import { api, ApiResponse } from "@/lib/api";
 import { ProductCardData } from "@/components/products/product-card";
+import { DarwinAiSearch } from "@/components/home/darwin-ai-search";
 
 const ECOSYSTEM_STACK = [
   "Next.js 16",
@@ -182,6 +183,9 @@ export function HeroSection() {
             One platform for UI kits, website templates, source code, fonts &amp;
             creative packs. Every asset verified and connected to your workspace.
           </motion.p>
+
+          {/* Glowing Darwin AI Search — opens the chat workspace with the question */}
+          <DarwinAiSearch />
 
           {/* Dual Pill + Arrow CTAs */}
           <motion.div

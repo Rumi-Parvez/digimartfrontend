@@ -38,6 +38,8 @@ export interface HomePayload {
     sellers: number;
     buyers: number;
     assetTypes: number;
+    totalReviews: number;
+    averageRating: number;
   };
 }
 

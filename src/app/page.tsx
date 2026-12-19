@@ -1,6 +1,9 @@
 import { CategoriesSection } from "@/components/home/categories-section";
+import { CategoryProductsSection } from "@/components/home/category-products-section";
 import { CreatorsSection } from "@/components/home/creators-section";
+import { DarwinAiSection } from "@/components/home/darwin-ai-section";
 import { FeaturedProductsSection } from "@/components/home/featured-products-section";
+import { FreeAssetsSection } from "@/components/home/free-assets-section";
 import { HeroSection } from "@/components/home/hero-section";
 import { HowItWorksSection } from "@/components/home/how-it-works-section";
 import { SellerCtaSection } from "@/components/home/seller-cta-section";
@@ -23,9 +26,13 @@ export default function HomePage() {
         <TrendingRecentSection />
         <WhyChooseSection />
         
+        <DarwinAiSection />
+        
         <ToolsMarqueeSection />
         
         <FeaturedProductsSection />
+        <FreeAssetsSection />
+        <CategoryProductsSection />
         <WorkflowsSection />
         <HowItWorksSection />
         <CreatorsSection />

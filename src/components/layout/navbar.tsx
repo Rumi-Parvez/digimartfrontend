@@ -14,6 +14,7 @@ import {
   LogOut,
   Menu,
   ShoppingCart,
+  Sparkles,
   User as UserIcon,
   X,
 } from "lucide-react";
@@ -329,6 +330,14 @@ export function Navbar() {
                     >
                       <LayoutDashboard className="mr-2 h-4 w-4 text-[#ed6507]" />
                       Dashboard
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem
+                      onClick={() => router.push("/chat")}
+                      className="cursor-pointer"
+                    >
+                      <Sparkles className="mr-2 h-4 w-4 text-[#ed6507]" />
+                      Chat with Darwin
                     </DropdownMenuItem>
 
                     {role === "buyer" && (

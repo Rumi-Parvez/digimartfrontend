@@ -29,13 +29,15 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/checkout/") ||
     pathname === "/payment" ||
     pathname.startsWith("/payment/");
+  const isChat = pathname === "/chat" || pathname.startsWith("/chat/");
   const isProductsPath = pathname.startsWith("/products");
+  const isProtected = isDashboard || isProtectedCommerce || isChat;
 
   const sessionCookie = getSessionCookie(request);
 
   // Fast path: unauthenticated user hitting protected routes
   if (!sessionCookie) {
-    if (isDashboard || isProtectedCommerce) {
+    if (isProtected) {
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("redirect", fullPath);
       return NextResponse.redirect(loginUrl);
@@ -67,7 +69,7 @@ export async function proxy(request: NextRequest) {
 
   // Invalid / expired session cookie
   if (!sessionUser) {
-    if (isDashboard || isProtectedCommerce) {
+    if (isProtected) {
       const loginUrl = new URL("/login", request.url);
       loginUrl.searchParams.set("redirect", fullPath);
       return NextResponse.redirect(loginUrl);
@@ -82,8 +84,8 @@ export async function proxy(request: NextRequest) {
       ? sessionUser.role
       : "buyer";
 
-  // Blocked users are denied dashboard/commerce access
-  if (sessionUser.blocked && (isDashboard || isProtectedCommerce)) {
+  // Blocked users are denied dashboard/commerce/chat access
+  if (sessionUser.blocked && isProtected) {
     const blockedUrl = new URL("/unauthorized", request.url);
     blockedUrl.searchParams.set("reason", "blocked");
     return NextResponse.redirect(blockedUrl);
@@ -140,6 +142,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/dashboard/:path*",
+    "/chat",
     "/products/:path*",
     "/cart/:path*",
     "/checkout/:path*",

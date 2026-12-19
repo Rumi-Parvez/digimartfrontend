@@ -1,9 +1,10 @@
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowLeft, Compass, Home, Search } from "lucide-react";
+
 import notFoundCharacter from "@/assets/digimartcherecter/don'tknow.png";
-import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { Navbar } from "@/components/layout/navbar";
 
 export default function NotFoundPage() {
   return (
@@ -65,9 +66,9 @@ export default function NotFoundPage() {
             <Image
               src={notFoundCharacter}
               alt="Page not found mascot"
-              width={340}
-              height={340}
-              className="h-auto max-h-[300px] w-auto object-contain"
+              width={540}
+              height={540}
+              className="h-500 max-h-[300px] w-auto object-contain"
               priority
             />
           </div>
