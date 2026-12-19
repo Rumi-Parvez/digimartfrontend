@@ -12,6 +12,7 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  Download,
   FileType,
   HardDrive,
   Loader2,
@@ -71,12 +72,42 @@ interface ProductReviewsPayload {
   summary: { average: number; count: number };
 }
 
+interface ProductAccess {
+  productId: string;
+  slug: string;
+  price: number;
+  isFree: boolean;
+  authenticated: boolean;
+  isOwner: boolean;
+  isAdmin: boolean;
+  canBuy: boolean;
+  owned: boolean;
+  entitlement: null | {
+    orderId: string;
+    productId: string;
+    paidAt?: string | null;
+    gateway?: string | null;
+    source: "free" | "purchase";
+    hasFile: boolean;
+  };
+}
+
+interface CreatedOrder {
+  orderId: string;
+  status: string;
+  totalAmount: number;
+  payment?: {
+    status?: string;
+    gateway?: string | null;
+  };
+}
+
 export default function ProductDetailPage() {
   const params = useParams<{ slug: string }>();
   const slug = params?.slug;
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { isAuthenticated, role } = useCurrentUser();
+  const { user, isAuthenticated, role } = useCurrentUser();
 
   const [activeImage, setActiveImage] = useState<string | null>(null);
   const [reviewRating, setReviewRating] = useState(5);
@@ -90,6 +121,18 @@ export default function ProductDetailPage() {
     },
     enabled: Boolean(slug),
   });
+
+  // Server-side entitlement check: free product, already owned (reviewed purchase / free claim), or not yet owned.
+  const accessQuery = useQuery({
+    queryKey: ["public", "product-access", slug, user?.id ?? "anon"],
+    queryFn: async () => {
+      const res = await api.get<ApiResponse<ProductAccess>>(`/products/${slug}/access`);
+      return res.data.data;
+    },
+    enabled: Boolean(slug),
+    staleTime: 15 * 1000,
+  });
+  const access = accessQuery.data;
 
   const reviewsQuery = useQuery({
     queryKey: ["public", "product-reviews", slug],
@@ -130,18 +173,58 @@ export default function ProductDetailPage() {
     onError: (err) => toast.error(getErrorMessage(err)),
   });
 
+  const downloadMutation = useMutation({
+    mutationFn: async ({ orderId, productId }: { orderId: string; productId: string }) => {
+      const res = await api.post<ApiResponse<{ url: string }>>(
+        `/orders/${orderId}/items/${productId}/download`,
+      );
+      return res.data.data;
+    },
+    onSuccess: (data) => {
+      if (data?.url) {
+        window.open(data.url, "_blank", "noopener,noreferrer");
+        toast.success("Your download opened in a new tab");
+      }
+      void queryClient.invalidateQueries({ queryKey: ["buyer", "downloads"] });
+      void queryClient.invalidateQueries({ queryKey: ["buyer", "purchases"] });
+      void queryClient.invalidateQueries({ queryKey: ["public", "product-access", slug] });
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+    onError: (err) => toast.error(getErrorMessage(err, "Could not generate the download link")),
+  });
+
   const buyNowMutation = useMutation({
     mutationFn: async () => {
-      if (!product) return;
-      const res = await api.post<ApiResponse<{ orderId: string }>>("/orders", {
+      if (!product) return null;
+      const res = await api.post<ApiResponse<CreatedOrder>>("/orders", {
         items: [{ productId: product.id }],
       });
       return res.data.data;
     },
     onSuccess: (order) => {
-      toast.success(`Order ${order?.orderId || ""} created`);
+      if (!order || !product) return;
       void queryClient.invalidateQueries({ queryKey: ["buyer", "purchases"] });
-      router.push(`/payment?orderId=${encodeURIComponent(order?.orderId || "")}`);
+      void queryClient.invalidateQueries({ queryKey: ["cart"] });
+      void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      void queryClient.invalidateQueries({ queryKey: ["public", "product-access", slug] });
+
+      // Free products (and any already-settled order) skip the payment gateway entirely.
+      const settledFree =
+        order.status === "paid" &&
+        order.payment?.status === "paid" &&
+        (order.payment?.gateway === "free" || Number(order.totalAmount) <= 0);
+      if (settledFree) {
+        toast.success("Free asset unlocked — starting your download…");
+        downloadMutation.mutate({ orderId: order.orderId, productId: product.id });
+        return;
+      }
+      if (order.status === "paid" && order.payment?.status === "paid") {
+        router.push(`/payment/success?orderId=${encodeURIComponent(order.orderId)}`);
+        return;
+      }
+
+      toast.success(`Order ${order.orderId} created`);
+      router.push(`/payment?orderId=${encodeURIComponent(order.orderId)}`);
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -407,49 +490,141 @@ export default function ProductDetailPage() {
                       </span>
                     </div>
 
-                    <div className="space-y-2.5">
-                      <button
-                        type="button"
-                        disabled={buyNowMutation.isPending}
-                        onClick={() => requireBuyerAction(() => buyNowMutation.mutate())}
-                        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#ed6507] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#d95804] disabled:opacity-60"
-                      >
-                        {buyNowMutation.isPending ? (
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                        ) : (
-                          <>
-                            <span>Proceed to Payment</span>
-                            <ArrowRight className="h-4 w-4" />
-                          </>
-                        )}
-                      </button>
-
-                      <div className="grid grid-cols-2 gap-2.5">
-                        <button
-                          type="button"
-                          disabled={cartMutation.isPending}
-                          onClick={() => requireBuyerAction(() => cartMutation.mutate())}
-                          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white text-xs font-semibold text-black transition-colors hover:border-black"
-                        >
-                          <ShoppingCart className="h-3.5 w-3.5" />
-                          <span>Add to Cart</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={wishlistMutation.isPending}
-                          onClick={() => {
-                            if (!isAuthenticated) {
-                              router.push(`/login?redirect=${encodeURIComponent(`/products/${slug}`)}`);
-                              return;
-                            }
-                            wishlistMutation.mutate();
-                          }}
-                          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white text-xs font-semibold text-black transition-colors hover:border-black"
-                        >
-                          <Bookmark className="h-3.5 w-3.5" />
-                          <span>Save</span>
-                        </button>
+                    {access?.owned && (
+                      <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                        <span>
+                          You already own this asset
+                          {access.entitlement?.source === "free" ? " (claimed for free)" : ""}.
+                          Download it instantly below.
+                        </span>
                       </div>
+                    )}
+                    {!access?.owned && (product.price === 0 || access?.isFree) && (
+                      <div className="flex items-start gap-2 rounded-xl border border-neutral-200 bg-[#f7f7f8] p-3 text-xs text-neutral-700">
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#ed6507]" />
+                        <span>
+                          Free asset — no payment required. Sign in as a buyer to unlock the download
+                          link instantly.
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="space-y-2.5">
+                      {access?.owned && access.entitlement ? (
+                        <button
+                          type="button"
+                          disabled={downloadMutation.isPending || !access.entitlement.hasFile}
+                          onClick={() =>
+                            access.entitlement &&
+                            downloadMutation.mutate({
+                              orderId: access.entitlement.orderId,
+                              productId: product.id,
+                            })
+                          }
+                          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#ed6507] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#d95804] disabled:opacity-60"
+                        >
+                          {downloadMutation.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Download className="h-4 w-4" />
+                          )}
+                          <span>
+                            {downloadMutation.isPending
+                              ? "Preparing download…"
+                              : access.entitlement.source === "free"
+                                ? "Download Free Asset"
+                                : "Download Your Purchase"}
+                          </span>
+                        </button>
+                      ) : access?.isOwner ? (
+                        <Link
+                          href="/dashboard/seller/products"
+                          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#0a0a0a] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#ed6507]"
+                        >
+                          <span>Manage in Seller Dashboard</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </Link>
+                      ) : access?.isAdmin ? (
+                        <Link
+                          href="/dashboard/admin/products"
+                          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#0a0a0a] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#ed6507]"
+                        >
+                          <span>Manage in Admin Dashboard</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </Link>
+                      ) : product.price === 0 || access?.isFree ? (
+                        <button
+                          type="button"
+                          disabled={buyNowMutation.isPending || downloadMutation.isPending}
+                          onClick={() => requireBuyerAction(() => buyNowMutation.mutate())}
+                          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#ed6507] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#d95804] disabled:opacity-60"
+                        >
+                          {buyNowMutation.isPending || downloadMutation.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Download className="h-4 w-4" />
+                          )}
+                          <span>
+                            {buyNowMutation.isPending || downloadMutation.isPending
+                              ? "Unlocking download…"
+                              : "Get Free Download"}
+                          </span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={buyNowMutation.isPending}
+                          onClick={() => requireBuyerAction(() => buyNowMutation.mutate())}
+                          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#ed6507] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#d95804] disabled:opacity-60"
+                        >
+                          {buyNowMutation.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <>
+                              <span>Proceed to Payment</span>
+                              <ArrowRight className="h-4 w-4" />
+                            </>
+                          )}
+                        </button>
+                      )}
+
+                      {access?.owned ? (
+                        <Link
+                          href="/dashboard/buyer/downloads"
+                          className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white text-xs font-semibold text-black transition-colors hover:border-black"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>Open My Downloads</span>
+                        </Link>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <button
+                            type="button"
+                            disabled={cartMutation.isPending}
+                            onClick={() => requireBuyerAction(() => cartMutation.mutate())}
+                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white text-xs font-semibold text-black transition-colors hover:border-black"
+                          >
+                            <ShoppingCart className="h-3.5 w-3.5" />
+                            <span>Add to Cart</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={wishlistMutation.isPending}
+                            onClick={() => {
+                              if (!isAuthenticated) {
+                                router.push(`/login?redirect=${encodeURIComponent(`/products/${slug}`)}`);
+                                return;
+                              }
+                              wishlistMutation.mutate();
+                            }}
+                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white text-xs font-semibold text-black transition-colors hover:border-black"
+                          >
+                            <Bookmark className="h-3.5 w-3.5" />
+                            <span>Save</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     {/* Crisp SaaS Trust Bullets */}
