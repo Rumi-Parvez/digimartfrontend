@@ -85,7 +85,7 @@ export function CategoryProductsSection() {
   return (
     <section
       id="category-products"
-      className="w-full px-5 py-14 sm:px-8 lg:px-12 xl:px-16"
+      className="w-full px-5 py-5 sm:px-8 lg:px-12 xl:px-16"
     >
       <MotionReveal>
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">

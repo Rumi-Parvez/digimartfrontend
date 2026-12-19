@@ -4,7 +4,9 @@ import React from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Gift, Package, RefreshCw } from "lucide-react";
+
 import { api, ApiResponse } from "@/lib/api";
+
 import {
   ProductCard,
   type ProductCardData,
@@ -40,7 +42,7 @@ export function FreeAssetsSection() {
   return (
     <section
       id="free-assets"
-      className="w-full px-5 py-14 sm:px-8 lg:px-12 xl:px-16"
+      className="w-full px-5 py-20 sm:px-8 lg:px-12 xl:px-16"
     >
       <MotionReveal>
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">

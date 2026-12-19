@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "motion/react";
 import { Check, QrCode, Share2, ShieldCheck } from "lucide-react";
+import { motion } from "motion/react";
+
 import { MotionReveal } from "@/components/shared/motion-reveal";
 
 export function WorkflowsSection() {
@@ -11,7 +12,7 @@ export function WorkflowsSection() {
   const [qrEnabled, setQrEnabled] = useState(true);
 
   return (
-    <section className="w-full bg-white px-5 py-16 sm:px-8 lg:px-12 lg:py-24 xl:px-16">
+    <section className="w-full bg-white px-5 py-5 sm:px-8 lg:px-12 lg:py-10 xl:px-16">
       <MotionReveal>
         <div className="mx-auto mb-12 max-w-2xl text-center">
           <h2 className="text-3xl font-semibold tracking-[-0.03em] text-[#0a0a0a] sm:text-4xl lg:text-5xl">

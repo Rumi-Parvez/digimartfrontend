@@ -34,7 +34,7 @@ export function DarwinAiSection() {
   const hasRating = averageRating > 0 && totalReviews > 0;
 
   return (
-    <section className="w-full bg-white px-5 py-16 sm:px-8 lg:px-12 lg:py-24 xl:px-16">
+    <section className="w-full bg-white px-5 py-5 sm:px-8 lg:px-12 lg:py-5 xl:px-16">
       <div className="mx-auto max-w-6xl">
         <motion.div
           initial={

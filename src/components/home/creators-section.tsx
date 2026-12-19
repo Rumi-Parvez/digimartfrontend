@@ -1,12 +1,13 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import Image from "next/image";
-import { motion, useReducedMotion } from "motion/react";
+import Link from "next/link";
 import { ArrowRight, Star } from "lucide-react";
-import { useHomeData } from "@/hooks/use-home-data";
+import { motion, useReducedMotion } from "motion/react";
+
 import { MotionReveal } from "@/components/shared/motion-reveal";
+import { useHomeData } from "@/hooks/use-home-data";
 
 const FALLBACK_CREATOR_IMG =
   "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=400&q=80";
@@ -30,7 +31,7 @@ export function CreatorsSection() {
   return (
     <section
       id="creators"
-      className="w-full border-y border-neutral-100 bg-white px-5 py-20 sm:px-8 lg:px-12 lg:py-24 xl:px-16"
+      className="w-full border-y border-neutral-100 bg-white px-5 py-5 sm:px-8 lg:px-12 lg:py-5 xl:px-16"
     >
       <div className="rounded-[32px] border border-neutral-200 bg-[#fafafa] px-5 py-12 sm:px-8 lg:px-12 lg:py-16">
         {/* Staggered 8-Portrait Mosaic Grid inspired by reference */}

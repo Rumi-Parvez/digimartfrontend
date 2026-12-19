@@ -2,11 +2,12 @@
 
 import React, { useId, useState } from "react";
 import Link from "next/link";
-import { motion } from "motion/react";
 import { ArrowUpRight, Flame, Sparkles } from "lucide-react";
-import { useHomeData } from "@/hooks/use-home-data";
+import { motion } from "motion/react";
+
 import { ProductCard } from "@/components/products/product-card";
 import { MotionReveal } from "@/components/shared/motion-reveal";
+import { useHomeData } from "@/hooks/use-home-data";
 import { cn } from "@/lib/utils";
 
 export function TrendingRecentSection() {
@@ -17,7 +18,7 @@ export function TrendingRecentSection() {
   const items = tab === "trending" ? data?.trending || [] : data?.recent || [];
 
   return (
-    <section className="w-full px-5 py-14 sm:px-8 lg:px-12 xl:px-16">
+    <section className="w-full px-5 py-0 sm:px-8 lg:px-12 xl:px-16">
       <MotionReveal>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div className="inline-flex rounded-full border border-neutral-200 bg-neutral-50 p-1">

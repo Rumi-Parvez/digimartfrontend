@@ -542,7 +542,7 @@ export function WhyChooseSection() {
   return (
     <section
       id="why-choose"
-      className="w-full bg-white px-5 py-20 sm:px-8 lg:px-12 lg:py-28 xl:px-16"
+      className="w-full bg-white px-5 py-20 sm:px-8 lg:px-12 lg:py-15 xl:px-16"
     >
       {/* Monumental Centered Two-Tone Title (matching uploaded reference) */}
       <div className="mx-auto max-w-4xl text-center">
