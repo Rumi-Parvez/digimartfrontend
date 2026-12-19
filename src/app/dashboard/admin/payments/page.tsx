@@ -13,9 +13,16 @@ interface PaymentRow {
   buyerName: string;
   buyerEmail: string;
   amount: number;
+  currency?: string;
   status: string;
   gateway?: string | null;
   transactionId?: string | null;
+  paidAt?: string | null;
+  validatedAt?: string | null;
+  failureReason?: string | null;
+  cancelReason?: string | null;
+  orderStatus?: string;
+  validationDetails?: Record<string, unknown>;
   createdAt: string;
 }
 
@@ -50,7 +57,7 @@ export default function AdminPaymentsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px] text-left text-xs">
+            <table className="w-full min-w-[680px] text-left text-xs">
               <thead>
                 <tr className="border-b border-neutral-200 text-neutral-500">
                   <th className="pb-3 font-semibold">Order ID</th>
@@ -78,13 +85,45 @@ export default function AdminPaymentsPage() {
                       {p.gateway || "Pending"}
                     </td>
                     <td className="py-3 font-mono text-neutral-600">
-                      {p.transactionId || "—"}
+                      {p.transactionId ? (
+                        <div className="flex items-center gap-1">
+                          <span className="max-w-[150px] truncate" title={p.transactionId}>
+                            {p.transactionId}
+                          </span>
+                          <CopyButton value={p.transactionId} label="Transaction ID copied" />
+                        </div>
+                      ) : (
+                        "-"
+                      )}
                     </td>
                     <td className="py-3 font-semibold text-black">
-                      ${(p.amount ?? 0).toFixed(2)}
+                      <p>
+                        ${(p.amount ?? 0).toFixed(2)}{" "}
+                        <span className="text-[10px] font-medium text-neutral-400">
+                          {p.currency || "USD"}
+                        </span>
+                      </p>
+                      {p.paidAt && (
+                        <p className="mt-0.5 text-[10px] font-normal text-neutral-400">
+                          Paid {new Date(p.paidAt).toLocaleString()}
+                        </p>
+                      )}
                     </td>
                     <td className="py-3">
                       <StatusBadge status={p.status} />
+                      {p.orderStatus && p.orderStatus !== p.status && (
+                        <p className="mt-1 text-[10px] capitalize text-neutral-400">
+                          Order: {p.orderStatus}
+                        </p>
+                      )}
+                      {(p.failureReason || p.cancelReason) && (
+                        <p
+                          className="mt-1 max-w-[190px] truncate text-[10px] text-neutral-500"
+                          title={p.failureReason || p.cancelReason || undefined}
+                        >
+                          {p.failureReason || p.cancelReason}
+                        </p>
+                      )}
                     </td>
                   </tr>
                 ))}
