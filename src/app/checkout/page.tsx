@@ -15,7 +15,7 @@ interface OrderDetail {
   orderId: string;
   totalAmount: number;
   status: string;
-  payment: { status: string };
+  payment: { status: string; gateway?: string | null; amount?: number };
   items: Array<{ productId: string; name: string; unitPrice: number }>;
   createdAt: string;
 }
@@ -34,21 +34,33 @@ function CheckoutContent() {
   });
 
   const order = orderQuery.data;
+  const isPaid = order?.status === "paid" || order?.payment?.status === "paid";
+  const isFree = order ? order.totalAmount <= 0 || order.payment?.gateway === "free" : false;
 
   return (
     <main className="w-full flex-1 px-5 py-14 sm:px-8 lg:px-12 xl:px-16">
       <div className="mx-auto max-w-3xl rounded-2xl border border-neutral-200 bg-white p-6 sm:p-10 space-y-6">
         <div className="flex items-start justify-between gap-4 border-b border-neutral-200 pb-5">
           <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+            <span
+              className={
+                isPaid
+                  ? "flex h-11 w-11 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600"
+                  : "flex h-11 w-11 items-center justify-center rounded-2xl bg-[#ed6507]/10 text-[#ed6507]"
+              }
+            >
               <Clock className="h-5 w-5" />
             </span>
             <div>
               <h1 className="text-xl font-extrabold text-black">
-                Order Created — Awaiting Payment
+                {isPaid ? "Order Confirmed — Downloads Ready" : "Order Created — Complete Payment"}
               </h1>
               <p className="text-xs text-neutral-500">
-                Payment gateway integration is pending; your order is saved safely.
+                {isPaid
+                  ? isFree
+                    ? "Free order confirmed with no payment required."
+                    : "Your payment was verified and your downloads are unlocked."
+                  : "Continue to Stripe's secure hosted checkout to unlock your downloads."}
               </p>
             </div>
           </div>
@@ -98,10 +110,22 @@ function CheckoutContent() {
         <div className="flex flex-wrap gap-3 pt-2">
           {order && (
             <Link
-              href={`/payment?orderId=${encodeURIComponent(order.orderId)}`}
+              href={
+                isPaid
+                  ? `/payment/success?orderId=${encodeURIComponent(order.orderId)}`
+                  : `/payment?orderId=${encodeURIComponent(order.orderId)}`
+              }
               className="rounded-full bg-[#ed6507] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#d95804]"
             >
-              Proceed to Payment
+              {isPaid ? "Open Confirmation & Downloads" : "Proceed to Payment"}
+            </Link>
+          )}
+          {isPaid && (
+            <Link
+              href="/dashboard/buyer/downloads"
+              className="rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-neutral-50"
+            >
+              My Downloads
             </Link>
           )}
           <Link
