@@ -24,15 +24,16 @@ export default function HomePage() {
         
         <CategoriesSection />
         <TrendingRecentSection />
+         <FeaturedProductsSection />
         <WhyChooseSection />
         
         <DarwinAiSection />
         
         <ToolsMarqueeSection />
         
-        <FeaturedProductsSection />
-        <FreeAssetsSection />
         <CategoryProductsSection />
+        <FreeAssetsSection />
+       
         <WorkflowsSection />
         <HowItWorksSection />
         <CreatorsSection />

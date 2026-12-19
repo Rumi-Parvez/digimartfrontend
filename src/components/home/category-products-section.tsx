@@ -1,13 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
+
 import {
   ArrowUpRight,
   LayoutGrid,
   Package,
   RefreshCw,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { api, ApiResponse } from "@/lib/api";
 import {
@@ -32,12 +35,16 @@ interface CategoryProductsResult {
   total: number;
 }
 
-/**
- * Category explorer: tab pills come from GET /products/filters/meta and the
- * grid loads up to 6 live approved products for the selected category.
- */
 export function CategoryProductsSection() {
   const [selected, setSelected] = useState<string | null>(null);
+  const categoryScrollRef = useRef<HTMLDivElement>(null);
+
+  const scrollCategories = (direction: "left" | "right") => {
+    categoryScrollRef.current?.scrollBy({
+      left: direction === "left" ? -300 : 300,
+      behavior: "smooth",
+    });
+  };
 
   const metaQuery = useQuery({
     queryKey: ["public", "filters-meta"],
@@ -95,6 +102,7 @@ export function CategoryProductsSection() {
               that collection.
             </p>
           </div>
+
           {activeCategory && (
             <Link
               href={`/products?category=${encodeURIComponent(activeCategory)}`}
@@ -107,62 +115,93 @@ export function CategoryProductsSection() {
         </div>
       </MotionReveal>
 
-      <MotionReveal delay={0.05}>
-        <div
-          role="tablist"
-          aria-label="Product categories"
-          className="no-scrollbar -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1"
-        >
-          {metaQuery.isLoading
-            ? Array.from({ length: 8 }).map((_, index) => (
-                <span
-                  key={index}
-                  className="h-9 w-28 shrink-0 animate-pulse rounded-full bg-neutral-100"
-                />
-              ))
-            : categories.map((category) => {
-                const active = category.value === activeCategory;
-                return (
-                  <button
-                    key={category.value}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setSelected(category.value)}
-                    className={cn(
-                      "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors",
-                      active
-                        ? "border-[#ed6507] bg-[#ed6507] text-white"
-                        : "border-neutral-200 bg-white text-neutral-700 hover:border-[#ed6507] hover:text-[#ed6507]",
-                    )}
-                  >
-                    <span>{category.label}</span>
-                    <span
-                      className={cn(
-                        "rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none",
-                        active
-                          ? "bg-white/20 text-white"
-                          : "bg-neutral-100 text-neutral-500",
-                      )}
-                    >
-                      {category.count}
-                    </span>
-                  </button>
-                );
-              })}
+     
+{/* Category Navigation with Fixed Arrow Spacing */}
+<MotionReveal delay={0.05}>
+  <div className="flex items-center gap-3">
 
-          {metaQuery.isError && (
-            <button
-              type="button"
-              onClick={() => metaQuery.refetch()}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-[#ed6507] hover:text-[#ed6507]"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Reload categories
-            </button>
-          )}
-        </div>
-      </MotionReveal>
+    {/* Left Arrow */}
+    <button
+      type="button"
+      onClick={() => scrollCategories("left")}
+      aria-label="Scroll categories left"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-700 shadow-sm transition-all hover:border-[#ed6507] hover:bg-[#ed6507] hover:text-white"
+    >
+      <ChevronLeft className="h-4 w-4" />
+    </button>
+
+    {/* Category List */}
+    <div
+      ref={categoryScrollRef}
+      role="tablist"
+      aria-label="Product categories"
+      className="no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto scroll-smooth px-1 py-1"
+    >
+      {metaQuery.isLoading
+        ? Array.from({ length: 8 }).map((_, index) => (
+            <span
+              key={index}
+              className="h-9 w-28 shrink-0 animate-pulse rounded-full bg-neutral-100"
+            />
+          ))
+        : categories.map((category) => {
+            const active = category.value === activeCategory;
+
+            return (
+              <button
+                key={category.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setSelected(category.value)}
+                className={cn(
+                  "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors",
+                  active
+                    ? "border-[#ed6507] bg-[#ed6507] text-white"
+                    : "border-neutral-200 bg-white text-neutral-700 hover:border-[#ed6507] hover:text-[#ed6507]",
+                )}
+              >
+                <span>{category.label}</span>
+
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none",
+                    active
+                      ? "bg-white/20 text-white"
+                      : "bg-neutral-100 text-neutral-500",
+                  )}
+                >
+                  {category.count}
+                </span>
+              </button>
+            );
+          })}
+
+      {metaQuery.isError && (
+        <button
+          type="button"
+          onClick={() => metaQuery.refetch()}
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-[#ed6507] hover:text-[#ed6507]"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+          Reload categories
+        </button>
+      )}
+    </div>
+
+    {/* Right Arrow */}
+    <button
+      type="button"
+      onClick={() => scrollCategories("right")}
+      aria-label="Scroll categories right"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-700 shadow-sm transition-all hover:border-[#ed6507] hover:bg-[#ed6507] hover:text-white"
+    >
+      <ChevronRight className="h-4 w-4" />
+    </button>
+
+  </div>
+</MotionReveal>
+
 
       {activeCategory && !isInitialLoading && !productsQuery.isError && (
         <p className="mt-4 text-xs text-neutral-500">
