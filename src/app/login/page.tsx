@@ -25,7 +25,14 @@ type LoginValues = z.infer<typeof loginSchema>;
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTarget = searchParams.get("redirect") || "/dashboard";
+  const requestedRedirect = searchParams.get("redirect");
+  const redirectTarget =
+    requestedRedirect?.startsWith("/") &&
+    !requestedRedirect.startsWith("//") &&
+    requestedRedirect !== "/dashboard" &&
+    !requestedRedirect.startsWith("/dashboard/")
+      ? requestedRedirect
+      : "/";
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -119,7 +126,7 @@ function LoginForm() {
           Don&apos;t have an account?{" "}
           <Link
             href={
-              redirectTarget !== "/dashboard"
+              redirectTarget !== "/"
                 ? `/register?redirect=${encodeURIComponent(redirectTarget)}`
                 : "/register"
             }

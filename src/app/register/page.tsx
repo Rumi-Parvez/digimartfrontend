@@ -50,7 +50,14 @@ type RegisterValues = z.infer<typeof registerSchema>;
 
 function getSafeRedirect(target: string | null): string | null {
   if (!target) return null;
-  if (target.startsWith("/") && !target.startsWith("//")) return target;
+  if (
+    target.startsWith("/") &&
+    !target.startsWith("//") &&
+    target !== "/dashboard" &&
+    !target.startsWith("/dashboard/")
+  ) {
+    return target;
+  }
   return null;
 }
 
@@ -73,16 +80,6 @@ function RegisterForm() {
     resolver: zodResolver(registerSchema),
     defaultValues: { name: "", email: "", password: "" },
   });
-
-  const resolveDestination = (activeRole: AccountRole) => {
-    const roleHome = `/dashboard/${activeRole}`;
-    if (!redirectParam || redirectParam === "/dashboard") return roleHome;
-    // Never drop a freshly registered user into another role's workspace.
-    if (redirectParam.startsWith("/dashboard/admin")) return roleHome;
-    if (redirectParam.startsWith("/dashboard/buyer") && activeRole !== "buyer") return roleHome;
-    if (redirectParam.startsWith("/dashboard/seller") && activeRole === "buyer") return roleHome;
-    return redirectParam;
-  };
 
   const clearAuthCache = async () => {
     await queryClient.cancelQueries({ queryKey: ["auth", "me"] });
@@ -124,7 +121,7 @@ function RegisterForm() {
               "Your account was created as a buyer, but seller access could not be activated. You can apply to become a seller from your buyer dashboard.",
             ),
           );
-          router.replace("/dashboard/buyer");
+          router.replace("/");
           router.refresh();
           return;
         }
@@ -136,7 +133,7 @@ function RegisterForm() {
           : "Buyer account created! Welcome to DigiMart.",
       );
       await clearAuthCache();
-      router.replace(resolveDestination(activeRole));
+      router.replace(redirectParam || "/");
       router.refresh();
     } catch {
       setBusy(false);

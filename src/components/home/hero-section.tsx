@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+
 import {
   ArrowLeft,
   ArrowRight,
@@ -146,21 +147,7 @@ export function HeroSection() {
       {/* Centered Editorial Copy */}
       <div className="relative z-10 w-full px-5 sm:px-8 lg:px-12 xl:px-16">
         <div className="mx-auto max-w-4xl text-center">
-          {/* Minimal Status Pill */}
-          <motion.div
-            initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="mb-6 inline-flex items-center gap-2 rounded-md border border-neutral-200 bg-[#f7f7f8] px-3 py-1.5 text-[11px] font-medium text-neutral-700"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#ed6507]" />
-            <span>
-              {stats
-                ? `Live across ${stats.approvedProducts} verified assets & ${stats.assetTypes} categories`
-                : "Curated free & paid digital marketplace"}
-            </span>
-          </motion.div>
-
+          
           {/* Clean 2-line Display Headline */}
           <motion.h1
             initial={prefersReduced ? false : { opacity: 0, y: 16 }}

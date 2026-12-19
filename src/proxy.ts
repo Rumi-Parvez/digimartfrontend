@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
+
 import { auth } from "@/lib/auth";
 
 type AppRole = "buyer" | "seller" | "admin";
@@ -8,7 +9,12 @@ const AUTH_PAGES = ["/login", "/register", "/signin", "/signup"];
 
 function getSafeRedirect(target: string | null, fallback: string): string {
   if (!target) return fallback;
-  if (target.startsWith("/") && !target.startsWith("//")) {
+  if (
+    target.startsWith("/") &&
+    !target.startsWith("//") &&
+    target !== "/dashboard" &&
+    !target.startsWith("/dashboard/")
+  ) {
     return target;
   }
   return fallback;
@@ -94,7 +100,7 @@ export async function proxy(request: NextRequest) {
   // Redirect already-authenticated users away from login/register pages
   if (isAuthPage) {
     const redirectParam = request.nextUrl.searchParams.get("redirect");
-    const destination = getSafeRedirect(redirectParam, `/dashboard/${role}`);
+    const destination = getSafeRedirect(redirectParam, "/");
     return NextResponse.redirect(new URL(destination, request.url));
   }
 
