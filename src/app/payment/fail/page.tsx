@@ -1,10 +1,11 @@
 "use client";
 
 import React, { Suspense, useEffect, useRef } from "react";
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+
 import {
   AlertCircle,
   ArrowLeft,
@@ -246,7 +247,7 @@ function FailContent() {
                   <span>
                     If you see a pending charge from your bank, it is usually an authorization hold
                     that drops off automatically — no completed payment means no money was captured
-                    by PixelMart.
+                    by Digimart.
                   </span>
                 </li>
               </ul>

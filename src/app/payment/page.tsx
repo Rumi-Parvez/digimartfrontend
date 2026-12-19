@@ -1,10 +1,11 @@
 "use client";
 
 import React, { Suspense, useMemo, useState } from "react";
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
 import {
   AlertCircle,
   ArrowLeft,
@@ -212,7 +213,7 @@ function PaymentContent() {
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-neutral-500">
               Review your server-verified order summary, then continue to Stripe&apos;s hosted
-              checkout. Card details never touch PixelMart servers.
+              checkout. Card details never touch Digimart servers.
             </p>
           </div>
           {order && (
@@ -492,7 +493,7 @@ function PaymentContent() {
                 <ol className="mt-4 space-y-3 text-xs text-neutral-600">
                   {[
                     "Continue to Stripe's hosted checkout — prices are locked from your order stored on our server.",
-                    "Pay with your preferred method. PixelMart never sees or stores your card details.",
+                    "Pay with your preferred method. Digimart never sees or stores your card details.",
                     "Stripe confirms the payment securely; your order is marked paid and downloads unlock immediately.",
                     "You receive notifications for successful, failed, or cancelled payments — retry anytime.",
                   ].map((step, idx) => (
@@ -638,7 +639,7 @@ function PaymentContent() {
                   <p className="flex items-center gap-1.5">
                     <Lock className="h-3.5 w-3.5 shrink-0 text-[#ed6507]" />
                     <span>
-                      If you cancel or a payment fails, you stay on PixelMart with a notification and
+                      If you cancel or a payment fails, you stay on Digimart with a notification and
                       can retry safely.
                     </span>
                   </p>
