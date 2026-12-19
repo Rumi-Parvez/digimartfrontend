@@ -46,21 +46,25 @@ export default function AdminSellerApplicationsPage() {
   const reviewMutation = useMutation({
     mutationFn: async ({
       id,
-      decision,
-      rejectionReason,
+      action,
+      reason,
     }: {
       id: string;
-      decision: "approve" | "reject";
-      rejectionReason?: string;
+      action: "approve" | "reject";
+      reason?: string;
     }) => {
       const res = await api.patch(`/admin/seller-applications/${id}/review`, {
-        decision,
-        rejectionReason,
+        action,
+        ...(action === "reject" ? { reason } : {}),
       });
       return res.data;
     },
     onSuccess: (_, vars) => {
-      toast.success(`Application ${vars.decision}d`);
+      toast.success(
+        vars.action === "approve"
+          ? "Application approved — applicant promoted to seller"
+          : "Application rejected",
+      );
       setReason("");
       setSelected(null);
       void queryClient.invalidateQueries({ queryKey: ["admin", "seller-applications"] });
@@ -183,13 +187,27 @@ export default function AdminSellerApplicationsPage() {
                 </div>
               )}
 
+              {selected.phone && (
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-neutral-500">Phone</span>
+                  <span className="font-medium text-black">{selected.phone}</span>
+                </div>
+              )}
+
+              {selected.status === "rejected" && selected.rejectionReason && (
+                <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                  <span className="font-semibold">Rejection reason: </span>
+                  {selected.rejectionReason}
+                </div>
+              )}
+
               {selected.status === "pending" && (
                 <div className="space-y-3 border-t border-neutral-200 pt-4">
                   <button
                     type="button"
                     disabled={reviewMutation.isPending}
                     onClick={() =>
-                      reviewMutation.mutate({ id: selected.id, decision: "approve" })
+                      reviewMutation.mutate({ id: selected.id, action: "approve" })
                     }
                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                   >
@@ -210,8 +228,8 @@ export default function AdminSellerApplicationsPage() {
                     onClick={() =>
                       reviewMutation.mutate({
                         id: selected.id,
-                        decision: "reject",
-                        rejectionReason: reason.trim(),
+                        action: "reject",
+                        reason: reason.trim(),
                       })
                     }
                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 py-2.5 text-xs font-semibold text-red-600 hover:bg-red-100 disabled:opacity-50"
