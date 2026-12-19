@@ -27,6 +27,19 @@ const profileSchema = z.object({
     .url("Must be a valid image URL")
     .optional()
     .or(z.literal("")),
+  storeName: z
+    .string()
+    .trim()
+    .max(80, "Store name must be at most 80 characters")
+    .refine((v) => v === "" || v.length >= 2, "Store name must be at least 2 characters"),
+  storeDescription: z
+    .string()
+    .trim()
+    .max(1000, "Store description must be at most 1000 characters")
+    .refine(
+      (v) => v === "" || v.length >= 10,
+      "Store description must be at least 10 characters",
+    ),
 });
 
 type ProfileFormValues = z.infer<typeof profileSchema>;
@@ -47,6 +60,8 @@ export function ProfilePanel() {
       phone: user?.phone || "",
       bio: user?.bio || "",
       image: user?.image || "",
+      storeName: user?.storeName || "",
+      storeDescription: user?.storeDescription || "",
     },
   });
 
@@ -57,6 +72,8 @@ export function ProfilePanel() {
         phone: user.phone || "",
         bio: user.bio || "",
         image: user.image || "",
+        storeName: user.storeName || "",
+        storeDescription: user.storeDescription || "",
       });
     }
   }, [user, reset]);
@@ -67,6 +84,10 @@ export function ProfilePanel() {
       if (values.phone !== undefined) payload.phone = values.phone;
       if (values.bio !== undefined) payload.bio = values.bio;
       if (values.image) payload.image = values.image;
+      if (user?.role === "seller") {
+        if (values.storeName) payload.storeName = values.storeName;
+        if (values.storeDescription) payload.storeDescription = values.storeDescription;
+      }
       const res = await api.patch("/users/me", payload);
       return res.data;
     },
@@ -197,6 +218,46 @@ export function ProfilePanel() {
               <p className="text-xs text-red-600">{errors.bio.message}</p>
             )}
           </div>
+
+          {user.role === "seller" && (
+            <div className="space-y-4 rounded-2xl border border-neutral-200 bg-neutral-50/50 p-4">
+              <div>
+                <h4 className="text-sm font-bold text-black">Creator Storefront</h4>
+                <p className="mt-0.5 text-[11px] text-neutral-500">
+                  Shown on your public creator profile and product pages.
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="profile-store-name" className="text-xs font-semibold">
+                  Store Name
+                </Label>
+                <Input
+                  id="profile-store-name"
+                  placeholder="PixelCraft Studio"
+                  className="h-10 rounded-xl border-neutral-200 bg-white"
+                  {...register("storeName")}
+                />
+                {errors.storeName && (
+                  <p className="text-xs text-red-600">{errors.storeName.message}</p>
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="profile-store-description" className="text-xs font-semibold">
+                  Store Description
+                </Label>
+                <Textarea
+                  id="profile-store-description"
+                  rows={3}
+                  placeholder="Describe the digital products your store offers..."
+                  className="rounded-xl border-neutral-200 bg-white"
+                  {...register("storeDescription")}
+                />
+                {errors.storeDescription && (
+                  <p className="text-xs text-red-600">{errors.storeDescription.message}</p>
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="flex justify-end pt-2">
             <button
