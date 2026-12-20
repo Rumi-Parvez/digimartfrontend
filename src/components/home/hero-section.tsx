@@ -171,7 +171,6 @@ export function HeroSection() {
             creative packs. Every asset verified and connected to your workspace.
           </motion.p>
 
-          {/* Glowing Darwin AI Search — opens the chat workspace with the question */}
           <DarwinAiSearch />
 
           {/* Dual Pill + Arrow CTAs */}

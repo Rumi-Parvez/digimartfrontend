@@ -100,7 +100,7 @@ export const LEGAL_PAGES: Record<string, InfoPageConfig> = {
       {
         heading: "1. Account Roles & Eligibility",
         paragraphs: [
-          "New accounts can register directly as a Buyer or Seller (administrator accounts are never self-selected). Buyers may also apply to become verified Sellers later through the Creator Application workflow; those promotions require administrator review.",
+          "New accounts always start with the Buyer role (administrator accounts are never self-selected). Buyers may apply to become verified Sellers through the Creator Application workflow; an administrator reviews every application before approving the promotion.",
         ],
         bullets: [
           "You must provide accurate registration details and keep session credentials confidential.",
@@ -353,7 +353,7 @@ export const RESOURCE_PAGES: Record<string, InfoPageConfig> = {
       {
         heading: "2. Account & Role Upgrades",
         paragraphs: [
-          "Want to sell digital assets? You can register directly as a Seller, or open your Buyer Dashboard and submit the Become a Seller application. An administrator will review your store request promptly.",
+          "Want to sell digital assets? Create a free Buyer account, then open your Buyer Dashboard and submit the Become a Seller application. An administrator will review your store request promptly.",
         ],
       },
     ],
@@ -393,8 +393,7 @@ export const RESOURCE_PAGES: Record<string, InfoPageConfig> = {
       {
         heading: "1. Creating Your Creator Account",
         bullets: [
-          "Sign up directly as a Seller during registration to open your seller workspace immediately.",
-          "Already registered as a buyer? Apply through the Become a Seller page — your buyer profile details are pre-filled for admin review.",
+          "Create a free Buyer account first, then apply through the Become a Seller page from your Buyer Dashboard - your profile details are pre-filled for admin review. Once approved, your account gains Seller access.",
         ],
       },
       {

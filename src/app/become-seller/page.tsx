@@ -7,10 +7,8 @@ import {
   ArrowRight,
   BarChart3,
   CheckCircle2,
-  FileCheck2,
   ShieldCheck,
   Store,
-  UserPlus,
 } from "lucide-react";
 
 import sellerCharacter from "@/assets/digimartcherecter/happyjum.png";
@@ -21,18 +19,18 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 const STEPS = [
   {
     step: "01",
-    title: "Create your DigiMart account",
-    desc: "Sign up directly as a Seller to open your creator workspace instantly — or join as a Buyer if you want to shop first.",
+    title: "Create your free Buyer account",
+    desc: "Sign up with email, Google or GitHub. Every new DigiMart account starts as a Buyer so you can explore the marketplace right away.",
   },
   {
     step: "02",
-    title: "Set up your creator store",
-    desc: "Direct sellers can start publishing right away. Buyers submit a pre-filled creator application for admin review.",
+    title: "Submit your seller application",
+    desc: "From your buyer dashboard open Become a Seller and share your store name, description and contact details. An admin reviews every application.",
   },
   {
     step: "03",
-    title: "Upload & Earn 90%",
-    desc: "Every product passes a quick admin quality check. Once approved, you keep 90% of every verified sale.",
+    title: "Get approved & earn 90%",
+    desc: "Once approved your account becomes a Seller. Upload products for admin quality review and keep 90% of every verified sale.",
   },
 ];
 
@@ -40,7 +38,7 @@ export default function BecomeSellerPage() {
   const { isAuthenticated, role } = useCurrentUser();
 
   const primaryCta = !isAuthenticated
-    ? { href: "/register?role=seller", label: "Create Seller Account" }
+    ? { href: "/register", label: "Create Buyer Account" }
     : role === "buyer"
       ? { href: "/dashboard/buyer/apply-seller", label: "Apply to Become a Seller" }
       : role === "admin"
@@ -118,93 +116,6 @@ export default function BecomeSellerPage() {
             </div>
           </div>
         </div>
-
-        <section className="mt-16">
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold text-black">Two Ways to Start Selling</h2>
-            <p className="mt-1 text-sm text-neutral-600">
-              Pick whichever fits you best — you can always upgrade a buyer account later.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <div className="glass-panel flex flex-col rounded-2xl p-6">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ed6507]/10 text-[#ed6507]">
-                <UserPlus className="h-5 w-5" />
-              </span>
-              <h3 className="mt-3 text-base font-bold text-black">Sign up directly as a Seller</h3>
-              <p className="mt-1.5 flex-1 text-xs leading-relaxed text-neutral-600">
-                New to DigiMart? Choose the Seller account type while registering and your
-                creator workspace is ready right away. No application wait — upload products
-                for admin review as soon as you&apos;re in.
-              </p>
-              <div className="mt-5">
-                {!isAuthenticated ? (
-                  <Link
-                    href="/register?role=seller"
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#ed6507] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#d95804]"
-                  >
-                    <span>Create Seller Account</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                ) : role === "seller" ? (
-                  <Link
-                    href="/dashboard/seller"
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#ed6507] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#d95804]"
-                  >
-                    <span>Open Seller Workspace</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-neutral-500">
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[#ed6507]" />
-                    Available on the registration page
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="glass-panel flex flex-col rounded-2xl p-6">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ed6507]/10 text-[#ed6507]">
-                <FileCheck2 className="h-5 w-5" />
-              </span>
-              <h3 className="mt-3 text-base font-bold text-black">Apply from a buyer account</h3>
-              <p className="mt-1.5 flex-1 text-xs leading-relaxed text-neutral-600">
-                Already registered as a buyer? Open the seller application from your buyer
-                dashboard. Your profile details are pre-filled — tell us about your store and
-                an admin will review and promote your account.
-              </p>
-              <div className="mt-5">
-                {!isAuthenticated ? (
-                  <Link
-                    href={`/login?redirect=${encodeURIComponent("/dashboard/buyer/apply-seller")}`}
-                    className="inline-flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-xs font-semibold text-black transition-colors hover:border-[#ed6507] hover:text-[#ed6507]"
-                  >
-                    <span>Sign in to Apply</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                ) : role === "buyer" ? (
-                  <Link
-                    href="/dashboard/buyer/apply-seller"
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#ed6507] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#d95804]"
-                  >
-                    <span>Open Seller Application</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                ) : (
-                  <Link
-                    href={role === "admin" ? "/dashboard/admin/seller-applications" : "/dashboard/seller"}
-                    className="inline-flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-xs font-semibold text-black transition-colors hover:border-[#ed6507] hover:text-[#ed6507]"
-                  >
-                    <span>
-                      {role === "admin" ? "Review Seller Applications" : "Open Seller Workspace"}
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
 
         <section className="mt-16">
           <h2 className="mb-6 text-2xl font-bold text-black">How Creator Onboarding Works</h2>
