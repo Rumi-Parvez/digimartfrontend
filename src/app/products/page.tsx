@@ -3,19 +3,41 @@
 import React, { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Filter, Package, Search, SlidersHorizontal, X } from "lucide-react";
+
+import {
+  Filter,
+  Package,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
+
 import { api, ApiResponse } from "@/lib/api";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
-import { ProductCard, ProductCardData } from "@/components/products/product-card";
+import {
+  ProductCard,
+  ProductCardData,
+} from "@/components/products/product-card";
 import { MotionReveal } from "@/components/shared/motion-reveal";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 interface FiltersMeta {
-  categories: Array<{ value: string; label: string; count: number }>;
-  fileTypes: Array<{ value: string; label: string; count: number }>;
-  priceRange: { min: number; max: number };
+  categories: Array<{
+    value: string;
+    label: string;
+    count: number;
+  }>;
+  fileTypes: Array<{
+    value: string;
+    label: string;
+    count: number;
+  }>;
+  priceRange: {
+    min: number;
+    max: number;
+  };
 }
 
 interface FiltersSidebarBodyProps {
@@ -43,11 +65,13 @@ function FiltersSidebarBody({
 }: FiltersSidebarBodyProps) {
   return (
     <div className="space-y-6">
+      {/* Filter Header */}
       <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
         <span className="flex items-center gap-2 text-sm font-bold text-black">
           <Filter className="h-4 w-4 text-[#ed6507]" />
           Filters
         </span>
+
         {hasActiveFilters && (
           <button
             type="button"
@@ -64,33 +88,37 @@ function FiltersSidebarBody({
         <p className="text-xs font-bold uppercase tracking-wider text-neutral-500">
           Category
         </p>
+
         <div className="space-y-1">
           <button
             type="button"
             onClick={() => updateParams({ category: null })}
             className={cn(
-              "flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition-colors",
+              "flex min-h-9 w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors",
               !category
                 ? "bg-[#ed6507]/10 font-semibold text-[#ed6507]"
-                : "text-neutral-700 hover:bg-neutral-100",
+                : "text-neutral-700 hover:bg-neutral-100"
             )}
           >
             <span>All Categories</span>
           </button>
+
           {(filtersMeta?.categories || []).map((c) => (
             <button
               key={c.value}
               type="button"
               onClick={() => updateParams({ category: c.value })}
               className={cn(
-                "flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs font-medium transition-colors",
+                "flex min-h-9 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors",
                 category === c.value
                   ? "bg-[#ed6507]/10 font-semibold text-[#ed6507]"
-                  : "text-neutral-700 hover:bg-neutral-100",
+                  : "text-neutral-700 hover:bg-neutral-100"
               )}
             >
               <span className="truncate">{c.label}</span>
-              <span className="text-[11px] text-neutral-400">{c.count}</span>
+              <span className="shrink-0 text-[11px] text-neutral-400">
+                {c.count}
+              </span>
             </button>
           ))}
         </div>
@@ -102,19 +130,22 @@ function FiltersSidebarBody({
           <p className="text-xs font-bold uppercase tracking-wider text-neutral-500">
             File Type
           </p>
-          <div className="flex flex-wrap gap-1.5">
+
+          <div className="flex flex-wrap gap-2">
             {filtersMeta?.fileTypes.map((f) => (
               <button
                 key={f.value}
                 type="button"
                 onClick={() =>
-                  updateParams({ fileType: fileType === f.value ? null : f.value })
+                  updateParams({
+                    fileType: fileType === f.value ? null : f.value,
+                  })
                 }
                 className={cn(
-                  "rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase transition-colors",
+                  "rounded-full border px-3 py-1.5 text-[11px] font-semibold uppercase transition-colors",
                   fileType === f.value
                     ? "border-[#ed6507] bg-[#ed6507] text-white"
-                    : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300",
+                    : "border-neutral-200 bg-white text-neutral-700 hover:border-neutral-300"
                 )}
               >
                 {f.label}
@@ -129,22 +160,28 @@ function FiltersSidebarBody({
         <p className="text-xs font-bold uppercase tracking-wider text-neutral-500">
           Price Range ($)
         </p>
+
         <div className="grid grid-cols-2 gap-2">
           <Input
             type="number"
             min="0"
             placeholder="Min"
             value={minPrice}
-            onChange={(e) => updateParams({ minPrice: e.target.value || null })}
-            className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
+            onChange={(e) =>
+              updateParams({ minPrice: e.target.value || null })
+            }
+            className="h-10 min-w-0 rounded-xl border-neutral-200 bg-white text-xs"
           />
+
           <Input
             type="number"
             min="0"
             placeholder="Max"
             value={maxPrice}
-            onChange={(e) => updateParams({ maxPrice: e.target.value || null })}
-            className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
+            onChange={(e) =>
+              updateParams({ maxPrice: e.target.value || null })
+            }
+            className="h-10 min-w-0 rounded-xl border-neutral-200 bg-white text-xs"
           />
         </div>
       </div>
@@ -154,17 +191,18 @@ function FiltersSidebarBody({
         <p className="text-xs font-bold uppercase tracking-wider text-neutral-500">
           Minimum Rating
         </p>
-        <div className="flex flex-wrap gap-1.5">
+
+        <div className="flex flex-wrap gap-2">
           {["", "4", "3", "2"].map((r) => (
             <button
               key={r || "any"}
               type="button"
               onClick={() => updateParams({ rating: r || null })}
               className={cn(
-                "rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                "rounded-full border px-3 py-2 text-xs font-semibold transition-colors",
                 rating === r
                   ? "border-[#ed6507] bg-[#ed6507] text-white"
-                  : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50",
+                  : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50"
               )}
             >
               {r ? `${r}+ ★` : "Any"}
@@ -187,41 +225,76 @@ function ProductsExplorerContent() {
   const maxPrice = searchParams.get("maxPrice") || "";
   const rating = searchParams.get("rating") || "";
   const sort = searchParams.get("sort") || "newest";
-  const page = Math.max(1, Number(searchParams.get("page") || "1") || 1);
+
+  const page = Math.max(
+    1,
+    Number(searchParams.get("page") || "1") || 1
+  );
 
   const [searchInput, setSearchInput] = useState(search);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  const updateParams = (updates: Record<string, string | null>) => {
+  const updateParams = (
+    updates: Record<string, string | null>
+  ) => {
     const next = new URLSearchParams(searchParams.toString());
+
     for (const [key, value] of Object.entries(updates)) {
-      if (!value) next.delete(key);
-      else next.set(key, value);
+      if (!value) {
+        next.delete(key);
+      } else {
+        next.set(key, value);
+      }
     }
+
     if (!("page" in updates)) {
       next.delete("page");
     }
+
     const qs = next.toString();
+
     router.push(qs ? `/products?${qs}` : "/products");
   };
 
   const clearAll = () => {
     setSearchInput("");
     router.push("/products");
+    setMobileFiltersOpen(false);
   };
 
   const metaQuery = useQuery({
     queryKey: ["public", "filters-meta"],
     queryFn: async () => {
-      const res = await api.get<ApiResponse<FiltersMeta>>("/products/filters/meta");
+      const res = await api.get<ApiResponse<FiltersMeta>>(
+        "/products/filters/meta"
+      );
+
       return res.data.data;
     },
     staleTime: 5 * 60 * 1000,
   });
 
   const queryKeyParams = useMemo(
-    () => ({ search, category, fileType, minPrice, maxPrice, rating, sort, page }),
-    [search, category, fileType, minPrice, maxPrice, rating, sort, page],
+    () => ({
+      search,
+      category,
+      fileType,
+      minPrice,
+      maxPrice,
+      rating,
+      sort,
+      page,
+    }),
+    [
+      search,
+      category,
+      fileType,
+      minPrice,
+      maxPrice,
+      rating,
+      sort,
+      page,
+    ]
   );
 
   const productsQuery = useQuery({
@@ -232,13 +305,18 @@ function ProductsExplorerContent() {
         limit: "12",
         sort,
       });
+
       if (search) params.set("search", search);
       if (category) params.set("category", category);
       if (fileType) params.set("fileType", fileType);
       if (minPrice) params.set("minPrice", minPrice);
       if (maxPrice) params.set("maxPrice", maxPrice);
       if (rating) params.set("rating", rating);
-      const res = await api.get<ApiResponse<ProductCardData[]>>(`/products?${params}`);
+
+      const res = await api.get<ApiResponse<ProductCardData[]>>(
+        `/products?${params}`
+      );
+
       return res.data;
     },
   });
@@ -246,41 +324,62 @@ function ProductsExplorerContent() {
   const products = productsQuery.data?.data || [];
   const meta = productsQuery.data?.meta;
   const filtersMeta = metaQuery.data;
+
   const hasActiveFilters = Boolean(
-    search || category || fileType || minPrice || maxPrice || rating,
+    search || category || fileType || minPrice || maxPrice || rating
   );
 
+  const filterProps: FiltersSidebarBodyProps = {
+    hasActiveFilters,
+    clearAll,
+    updateParams,
+    filtersMeta,
+    category,
+    fileType,
+    minPrice,
+    maxPrice,
+    rating,
+  };
+
   return (
-    <main className="w-full flex-1 px-5 py-10 sm:px-8 lg:px-12 xl:px-16">
-      <div className="mb-8 flex flex-col gap-4 border-b border-neutral-200 pb-6 md:flex-row md:items-end md:justify-between">
-        <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-[#ed6507]">
+    <main className="mx-auto w-full max-w-[1800px] flex-1 px-3 py-6 sm:px-5 sm:py-8 md:px-8 lg:px-10 xl:px-14">
+      {/* Page Header */}
+      <div className="mb-6 flex flex-col gap-5 border-b border-neutral-200 pb-6 sm:mb-8 md:flex-row md:items-end md:justify-between">
+        <div className="min-w-0">
+          <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#ed6507] sm:text-xs">
             Marketplace
           </span>
-          <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-black">
+
+          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-black sm:text-3xl lg:text-4xl">
             Explore Digital Products
           </h1>
-          <p className="mt-1 text-sm text-neutral-500">
+
+          <p className="mt-2 text-xs leading-5 text-neutral-500 sm:text-sm">
             {meta
               ? `Showing ${products.length} of ${meta.total} verified digital assets`
               : "Browse curated assets from verified creators"}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        {/* Search, Sort and Filter */}
+        <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] md:w-auto">
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              updateParams({ search: searchInput.trim() || null });
+              updateParams({
+                search: searchInput.trim() || null,
+              });
             }}
-            className="relative flex-1 sm:w-64 sm:flex-none"
+            className="relative min-w-0"
           >
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+
             <Input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search products..."
-              className="h-10 rounded-full border-neutral-200 bg-white pl-9 pr-4 text-xs"
+              aria-label="Search products"
+              className="h-11 w-full rounded-full border-neutral-200 bg-white pl-10 pr-4 text-sm"
             />
           </form>
 
@@ -288,7 +387,7 @@ function ProductsExplorerContent() {
             value={sort}
             onChange={(e) => updateParams({ sort: e.target.value })}
             aria-label="Sort products"
-            className="h-10 rounded-full border border-neutral-200 bg-white px-4 text-xs font-semibold text-black focus:outline-none"
+            className="h-11 w-full min-w-0 rounded-full border border-neutral-200 bg-white px-4 text-xs font-semibold text-black outline-none transition focus:border-[#ed6507] sm:w-auto"
           >
             <option value="newest">Newest</option>
             <option value="popular">Most Popular</option>
@@ -299,65 +398,74 @@ function ProductsExplorerContent() {
           <button
             type="button"
             onClick={() => setMobileFiltersOpen(true)}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 text-xs font-semibold text-black lg:hidden"
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-4 text-xs font-semibold text-black transition hover:border-[#ed6507] lg:hidden"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            <span>Filters</span>
+            <SlidersHorizontal className="h-4 w-4" />
+            Filters
+            {hasActiveFilters && (
+              <span className="h-2 w-2 rounded-full bg-[#ed6507]" />
+            )}
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+      {/* Main Layout */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
         {/* Desktop Sidebar */}
         <aside className="hidden lg:col-span-3 lg:block">
-          <div className="glass-panel sticky top-24 rounded-2xl p-5">
-            <FiltersSidebarBody
-              hasActiveFilters={hasActiveFilters}
-              clearAll={clearAll}
-              updateParams={updateParams}
-              filtersMeta={filtersMeta}
-              category={category}
-              fileType={fileType}
-              minPrice={minPrice}
-              maxPrice={maxPrice}
-              rating={rating}
-            />
+          <div className="glass-panel sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto rounded-2xl p-5">
+            <FiltersSidebarBody {...filterProps} />
           </div>
         </aside>
 
         {/* Product Grid */}
-        <div className="lg:col-span-9">
+        <section className="min-w-0 lg:col-span-9">
           {productsQuery.isLoading ? (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="h-72 animate-pulse rounded-2xl bg-neutral-100" />
+            <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="h-64 animate-pulse rounded-2xl bg-neutral-100 sm:h-72"
+                />
               ))}
             </div>
           ) : productsQuery.isError ? (
-            <div className="glass-panel rounded-2xl p-12 text-center">
+            <div className="glass-panel flex flex-col items-center justify-center rounded-2xl px-4 py-12 text-center sm:py-16">
+              <Package className="mb-3 h-9 w-9 text-neutral-300" />
+
               <p className="text-sm font-semibold text-black">
                 Unable to load products right now
               </p>
+
+              <p className="mt-2 text-xs text-neutral-500">
+                Please check your connection and try again.
+              </p>
+
               <button
                 type="button"
                 onClick={() => void productsQuery.refetch()}
-                className="mt-4 rounded-full bg-[#ed6507] px-5 py-2 text-xs font-semibold text-white"
+                className="mt-5 rounded-full bg-[#ed6507] px-6 py-3 text-xs font-semibold text-white transition hover:bg-[#d95b05]"
               >
                 Retry
               </button>
             </div>
           ) : products.length === 0 ? (
-            <div className="glass-panel flex flex-col items-center justify-center rounded-2xl py-16 text-center">
-              <Package className="mb-3 h-9 w-9 text-neutral-300" />
-              <p className="text-base font-bold text-black">No matching products</p>
-              <p className="mt-1 max-w-sm text-xs text-neutral-500">
+            <div className="glass-panel flex flex-col items-center justify-center rounded-2xl px-4 py-16 text-center">
+              <Package className="mb-3 h-10 w-10 text-neutral-300" />
+
+              <p className="text-base font-bold text-black">
+                No matching products
+              </p>
+
+              <p className="mt-2 max-w-sm text-xs leading-5 text-neutral-500">
                 Try adjusting your search keywords or clearing active filters.
               </p>
+
               {hasActiveFilters && (
                 <button
                   type="button"
                   onClick={clearAll}
-                  className="mt-4 rounded-full bg-[#ed6507] px-5 py-2 text-xs font-semibold text-white"
+                  className="mt-5 rounded-full bg-[#ed6507] px-6 py-3 text-xs font-semibold text-white transition hover:bg-[#d95b05]"
                 >
                   Clear Filters
                 </button>
@@ -365,33 +473,45 @@ function ProductsExplorerContent() {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+              {/* Products */}
+              <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 2xl:grid-cols-4">
                 {products.map((p, idx) => (
-                  <MotionReveal key={p.id} delay={Math.min(idx * 0.03, 0.24)} y={14}>
+                  <MotionReveal
+                    key={p.id}
+                    delay={Math.min(idx * 0.03, 0.24)}
+                    y={14}
+                  >
                     <ProductCard product={p} />
                   </MotionReveal>
                 ))}
               </div>
 
+              {/* Pagination */}
               {meta && meta.totalPages > 1 && (
-                <div className="mt-8 flex items-center justify-between border-t border-neutral-200 pt-5 text-xs">
-                  <span className="text-neutral-500">
+                <div className="mt-8 flex flex-col gap-4 border-t border-neutral-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                  <span className="text-center text-xs text-neutral-500 sm:text-left">
                     Page {meta.page} of {meta.totalPages} ({meta.total} total)
                   </span>
-                  <div className="flex gap-2">
+
+                  <div className="grid grid-cols-2 gap-2 sm:flex">
                     <button
                       type="button"
                       disabled={!meta.hasPrev}
-                      onClick={() => updateParams({ page: String(page - 1) })}
-                      className="rounded-full border border-neutral-200 px-4 py-2 font-semibold disabled:opacity-40"
+                      onClick={() =>
+                        updateParams({ page: String(page - 1) })
+                      }
+                      className="min-h-10 rounded-full border border-neutral-200 px-4 py-2 text-xs font-semibold transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Previous
                     </button>
+
                     <button
                       type="button"
                       disabled={!meta.hasNext}
-                      onClick={() => updateParams({ page: String(page + 1) })}
-                      className="rounded-full border border-neutral-200 px-4 py-2 font-semibold disabled:opacity-40"
+                      onClick={() =>
+                        updateParams({ page: String(page + 1) })
+                      }
+                      className="min-h-10 rounded-full border border-neutral-200 px-4 py-2 text-xs font-semibold transition hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Next
                     </button>
@@ -400,38 +520,75 @@ function ProductsExplorerContent() {
               )}
             </>
           )}
-        </div>
+        </section>
       </div>
 
       {/* Mobile Filter Drawer */}
       {mobileFiltersOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end lg:hidden">
-          <div
-            className="fixed inset-0 bg-black/30"
+        <div className="fixed inset-0 z-[100] lg:hidden">
+          {/* Backdrop */}
+          <button
+            type="button"
+            aria-label="Close filters"
             onClick={() => setMobileFiltersOpen(false)}
+            className="absolute inset-0 h-full w-full bg-black/40 backdrop-blur-[2px]"
           />
-          <div className="relative z-10 h-full w-80 max-w-[85vw] overflow-y-auto bg-white p-5 shadow-xl">
-            <div className="mb-4 flex items-center justify-between">
-              <span className="text-sm font-bold text-black">Filter Products</span>
+
+          {/* Drawer */}
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-filter-title"
+            className="absolute right-0 top-0 flex h-full w-full max-w-[380px] flex-col bg-white shadow-2xl sm:w-[85%]"
+          >
+            {/* Drawer Header */}
+            <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-5 py-4">
+              <div>
+                <h2
+                  id="mobile-filter-title"
+                  className="text-base font-bold text-black"
+                >
+                  Filter Products
+                </h2>
+
+                <p className="mt-1 text-[11px] text-neutral-500">
+                  Refine your product search
+                </p>
+              </div>
+
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen(false)}
-                className="rounded-lg p-1 text-neutral-500 hover:bg-neutral-100"
+                aria-label="Close filter drawer"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 text-neutral-600 transition hover:bg-neutral-200"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <FiltersSidebarBody
-              hasActiveFilters={hasActiveFilters}
-              clearAll={clearAll}
-              updateParams={updateParams}
-              filtersMeta={filtersMeta}
-              category={category}
-              fileType={fileType}
-              minPrice={minPrice}
-              maxPrice={maxPrice}
-              rating={rating}
-            />
+
+            {/* Drawer Content */}
+            <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">
+              <FiltersSidebarBody {...filterProps} />
+            </div>
+
+            {/* Drawer Footer */}
+            <div className="flex shrink-0 gap-3 border-t border-neutral-200 bg-white p-4">
+              <button
+                type="button"
+                onClick={clearAll}
+                className="min-h-11 flex-1 rounded-full border border-neutral-200 px-4 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50"
+              >
+                Clear All
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                className="min-h-11 flex-1 rounded-full bg-[#ed6507] px-4 text-xs font-semibold text-white transition hover:bg-[#d95b05]"
+              >
+                Show Products
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -441,8 +598,9 @@ function ProductsExplorerContent() {
 
 export default function ProductsPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-white text-[#0a0a0a]">
+    <div className="flex min-h-screen flex-col overflow-x-hidden bg-white text-[#0a0a0a]">
       <Navbar />
+
       <Suspense
         fallback={
           <div className="flex flex-1 items-center justify-center">
@@ -452,6 +610,7 @@ export default function ProductsPage() {
       >
         <ProductsExplorerContent />
       </Suspense>
+
       <Footer />
     </div>
   );
