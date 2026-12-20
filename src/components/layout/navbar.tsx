@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+
   ShoppingCart,
   Sparkles,
   User as UserIcon,
@@ -223,6 +224,8 @@ export function Navbar() {
               </Link>
             )}
           </nav>
+
+        
 
           {/* Right Side Actions */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">

@@ -94,8 +94,8 @@ export function HeroSection() {
   const rows = isSearching ? searchResult?.data || [] : baseRows;
   const isTableLoading = isSearching ? searchLoading : homeLoading;
   const catalogCount = isSearching
-    ? searchResult?.meta?.total ?? rows.length
-    : stats?.approvedProducts ?? rows.length;
+    ? searchResult?.meta?.total ?? "—"
+    : stats?.approvedProducts ?? "—";
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -309,7 +309,7 @@ export function HeroSection() {
                   </p>
                   <div className="mt-1 flex items-baseline gap-2">
                     <span className="text-2xl font-bold tracking-tight text-black">
-                      {stats?.approvedProducts ?? 24}
+                      {stats?.approvedProducts ?? "—"}
                     </span>
                     <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
                       Live
@@ -322,7 +322,7 @@ export function HeroSection() {
                   </p>
                   <div className="mt-1 flex items-baseline gap-2">
                     <span className="text-2xl font-bold tracking-tight text-black">
-                      {stats?.sellers ?? 4}
+                      {stats?.sellers ?? "—"}
                     </span>
                     <span className="rounded-full bg-[#ed6507]/10 px-2 py-0.5 text-[10px] font-semibold text-[#ed6507]">
                       90% share
@@ -335,7 +335,7 @@ export function HeroSection() {
                   </p>
                   <div className="mt-1 flex items-baseline gap-2">
                     <span className="text-2xl font-bold tracking-tight text-black">
-                      {stats?.assetTypes ?? 12}
+                      {stats?.assetTypes ?? "—"}
                     </span>
                     <span className="text-[11px] text-neutral-400">
                       Free &amp; Paid
