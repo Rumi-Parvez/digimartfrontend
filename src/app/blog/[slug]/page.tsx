@@ -6,10 +6,9 @@ import { ArrowLeft, ChevronRight, Clock, Eye } from "lucide-react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { SharePanel } from "@/components/shared/share-panel";
+import { getBackendApiBaseUrl } from "@/lib/backend-api-url";
 
-const API_BASE = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
-).replace(/\/$/, "");
+const API_BASE = getBackendApiBaseUrl();
 
 interface BlogDetail {
   id: string;

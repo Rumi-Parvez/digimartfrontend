@@ -1,8 +1,11 @@
 import axios, { AxiosError } from "axios";
 
-export const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
-).replace(/\/$/, "");
+import { getBackendApiBaseUrl } from "@/lib/backend-api-url";
+
+// Browsers hit the same-origin `/api/v1` rewrite proxy (see next.config.ts) so
+// the HttpOnly Better Auth cookie is sent to our own host and no CORS is needed.
+export const API_BASE_URL =
+  typeof window === "undefined" ? getBackendApiBaseUrl() : "/api/v1";
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
