@@ -224,7 +224,7 @@ export default function AdminOverviewPage() {
                     12-month verified paid order performance
                   </p>
                 </div>
-                <span className="rounded-full bg-[#ed6507]/10 px-2.5 py-1 text-[11px] font-semibold text-[#ed6507]">
+                <span className="hidden md:block rounded-full bg-[#ed6507]/10 px-2.5 py-1 text-[5px] md:text-[11px] font-semibold text-[#ed6507] ">
                   Last 12 Months
                 </span>
               </div>

@@ -10,6 +10,8 @@ import {
   Search,
   SlidersHorizontal,
   X,
+  Check,
+  ChevronDown,
 } from "lucide-react";
 
 import { api, ApiResponse } from "@/lib/api";
@@ -51,6 +53,160 @@ interface FiltersSidebarBodyProps {
   maxPrice: string;
   rating: string;
 }
+
+/* =========================================
+   CUSTOM SORT SELECTOR
+========================================= */
+
+interface SortSelectorProps {
+  sort: string;
+  updateParams: (updates: Record<string, string | null>) => void;
+}
+
+function SortSelector({
+  sort,
+  updateParams,
+}: SortSelectorProps) {
+  const [open, setOpen] = useState(false);
+
+  const sortOptions = [
+    {
+      value: "newest",
+      label: "Newest First",
+      description: "Recently added products",
+    },
+    {
+      value: "popular",
+      label: "Most Popular",
+      description: "Popular products first",
+    },
+    {
+      value: "price_asc",
+      label: "Price: Low to High",
+      description: "Lowest price first",
+    },
+    {
+      value: "price_desc",
+      label: "Price: High to Low",
+      description: "Highest price first",
+    },
+  ];
+
+  const selectedOption =
+    sortOptions.find((option) => option.value === sort) ||
+    sortOptions[0];
+
+  return (
+    <div className="relative w-full sm:w-auto">
+      {/* Trigger */}
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className="flex h-11 w-full min-w-0 items-center justify-between gap-3 rounded-full border border-neutral-200 bg-white px-4 text-xs font-semibold text-neutral-800 shadow-sm transition-all duration-200 hover:border-[#ed6507] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ed6507]/20 sm:min-w-[190px]"
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <SlidersHorizontal className="h-4 w-4 shrink-0 text-[#ed6507]" />
+
+          <span className="truncate">
+            {selectedOption.label}
+          </span>
+        </span>
+
+        <ChevronDown
+          className={cn(
+            "h-4 w-4 shrink-0 text-neutral-400 transition-transform duration-200",
+            open && "rotate-180"
+          )}
+        />
+      </button>
+
+      {/* Dropdown */}
+      {open && (
+        <>
+          {/* Outside click backdrop */}
+          <button
+            type="button"
+            aria-label="Close sorting menu"
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 z-40 cursor-default"
+          />
+
+          <div
+            role="listbox"
+            aria-label="Sort products"
+            className="absolute right-0 top-full z-50 mt-2 w-full min-w-[220px] origin-top-right animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-xl sm:w-[245px]"
+          >
+            {/* Dropdown Header */}
+            <div className="border-b border-neutral-100 px-3 pb-3 pt-2">
+              <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-400">
+                Sort Products By
+              </p>
+
+              <p className="mt-1 text-[11px] text-neutral-500">
+                Choose your preferred order
+              </p>
+            </div>
+
+            {/* Options */}
+            <div className="space-y-1 pt-1.5">
+              {sortOptions.map((option) => {
+                const isSelected = sort === option.value;
+
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => {
+                      updateParams({ sort: option.value });
+                      setOpen(false);
+                    }}
+                    className={cn(
+                      "flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-all duration-200",
+                      isSelected
+                        ? "bg-[#ed6507]/10 text-[#ed6507]"
+                        : "text-neutral-700 hover:bg-neutral-50"
+                    )}
+                  >
+                    <span className="min-w-0">
+                      <span
+                        className={cn(
+                          "block text-xs font-semibold",
+                          isSelected
+                            ? "text-[#ed6507]"
+                            : "text-neutral-800"
+                        )}
+                      >
+                        {option.label}
+                      </span>
+
+                      <span className="mt-0.5 block text-[10px] text-neutral-400">
+                        {option.description}
+                      </span>
+                    </span>
+
+                    {isSelected && (
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#ed6507] text-white">
+                        <Check className="h-3.5 w-3.5" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* =========================================
+   FILTER SIDEBAR
+========================================= */
 
 function FiltersSidebarBody({
   hasActiveFilters,
@@ -116,6 +272,7 @@ function FiltersSidebarBody({
               )}
             >
               <span className="truncate">{c.label}</span>
+
               <span className="shrink-0 text-[11px] text-neutral-400">
                 {c.count}
               </span>
@@ -214,6 +371,10 @@ function FiltersSidebarBody({
   );
 }
 
+/* =========================================
+   PRODUCTS EXPLORER
+========================================= */
+
 function ProductsExplorerContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -234,6 +395,7 @@ function ProductsExplorerContent() {
   const [searchInput, setSearchInput] = useState(search);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
+  /* Update URL Parameters */
   const updateParams = (
     updates: Record<string, string | null>
   ) => {
@@ -256,12 +418,14 @@ function ProductsExplorerContent() {
     router.push(qs ? `/products?${qs}` : "/products");
   };
 
+  /* Clear Filters */
   const clearAll = () => {
     setSearchInput("");
     router.push("/products");
     setMobileFiltersOpen(false);
   };
 
+  /* Filters Meta Query */
   const metaQuery = useQuery({
     queryKey: ["public", "filters-meta"],
     queryFn: async () => {
@@ -274,6 +438,7 @@ function ProductsExplorerContent() {
     staleTime: 5 * 60 * 1000,
   });
 
+  /* Products Query Parameters */
   const queryKeyParams = useMemo(
     () => ({
       search,
@@ -297,6 +462,7 @@ function ProductsExplorerContent() {
     ]
   );
 
+  /* Products Query */
   const productsQuery = useQuery({
     queryKey: ["public", "products", queryKeyParams],
     queryFn: async () => {
@@ -363,9 +529,11 @@ function ProductsExplorerContent() {
 
         {/* Search, Sort and Filter */}
         <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] md:w-auto">
+          {/* Search */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
+
               updateParams({
                 search: searchInput.trim() || null,
               });
@@ -383,25 +551,22 @@ function ProductsExplorerContent() {
             />
           </form>
 
-          <select
-            value={sort}
-            onChange={(e) => updateParams({ sort: e.target.value })}
-            aria-label="Sort products"
-            className="h-11 w-full min-w-0 rounded-full border border-neutral-200 bg-white px-4 text-xs font-semibold text-black outline-none transition focus:border-[#ed6507] sm:w-auto"
-          >
-            <option value="newest">Newest</option>
-            <option value="popular">Most Popular</option>
-            <option value="price_asc">Price: Low to High</option>
-            <option value="price_desc">Price: High to Low</option>
-          </select>
+          {/* Custom Sort Selector */}
+          <SortSelector
+            sort={sort}
+            updateParams={updateParams}
+          />
 
+          {/* Mobile Filter Button */}
           <button
             type="button"
             onClick={() => setMobileFiltersOpen(true)}
             className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-4 text-xs font-semibold text-black transition hover:border-[#ed6507] lg:hidden"
           >
             <SlidersHorizontal className="h-4 w-4" />
+
             Filters
+
             {hasActiveFilters && (
               <span className="h-2 w-2 rounded-full bg-[#ed6507]" />
             )}
@@ -420,6 +585,7 @@ function ProductsExplorerContent() {
 
         {/* Product Grid */}
         <section className="min-w-0 lg:col-span-9">
+          {/* Loading */}
           {productsQuery.isLoading ? (
             <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
               {Array.from({ length: 8 }).map((_, i) => (
@@ -430,6 +596,7 @@ function ProductsExplorerContent() {
               ))}
             </div>
           ) : productsQuery.isError ? (
+            /* Error */
             <div className="glass-panel flex flex-col items-center justify-center rounded-2xl px-4 py-12 text-center sm:py-16">
               <Package className="mb-3 h-9 w-9 text-neutral-300" />
 
@@ -450,6 +617,7 @@ function ProductsExplorerContent() {
               </button>
             </div>
           ) : products.length === 0 ? (
+            /* Empty State */
             <div className="glass-panel flex flex-col items-center justify-center rounded-2xl px-4 py-16 text-center">
               <Package className="mb-3 h-10 w-10 text-neutral-300" />
 
@@ -595,6 +763,10 @@ function ProductsExplorerContent() {
     </main>
   );
 }
+
+/* =========================================
+   PRODUCTS PAGE
+========================================= */
 
 export default function ProductsPage() {
   return (
