@@ -10,6 +10,7 @@ import {
   Bell,
   Bookmark,
   ChevronDown,
+  GitCompareArrows,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -24,6 +25,7 @@ import logoWithText from "@/assets/logos/digimart-logowithtext.png";
 import defaultAvatar from "@/assets/digimartcherecter/smile-happy.png";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { api, ApiResponse } from "@/lib/api";
+import { useCompare } from "@/lib/compare";
 import { signOut } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import {
@@ -61,6 +63,7 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, counts, isAuthenticated, role, isLoading } = useCurrentUser();
+  const { count: compareCount } = useCompare();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [lastPathname, setLastPathname] = useState(pathname);
@@ -229,6 +232,20 @@ export function Navbar() {
 
           {/* Right Side Actions */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <Link
+              href="/compare"
+              aria-label="Compare products"
+              title="Compare products"
+              className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-[#ed6507]"
+            >
+              <GitCompareArrows className="h-[18px] w-[18px]" />
+              {compareCount > 0 && (
+                <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#ed6507] px-1 text-[10px] font-bold text-white">
+                  {compareCount}
+                </span>
+              )}
+            </Link>
+
             {isLoading ? (
               <div className="h-9 w-9 animate-pulse rounded-full bg-neutral-100 sm:w-28" />
             ) : isAuthenticated && user ? (
@@ -437,6 +454,20 @@ export function Navbar() {
                   </Link>
                 );
               })}
+
+              <Link
+                href="/compare"
+                onClick={closeMobileMenu}
+                className={cn(
+                  "flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-medium transition-colors",
+                  pathname.startsWith("/compare")
+                    ? "bg-[#ed6507]/10 text-[#ed6507]"
+                    : "text-neutral-700 hover:bg-neutral-100",
+                )}
+              >
+                <GitCompareArrows className="h-4 w-4" />
+                <span>Compare{compareCount > 0 ? ` (${compareCount})` : ""}</span>
+              </Link>
 
               <div>
                 <button

@@ -122,8 +122,13 @@ export function ProfilePanel() {
             <span className="truncate max-w-[200px]">{user.email}</span>
             <CopyButton value={user.email} label="Email copied" />
           </div>
-          <div className="mt-3">
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
             <StatusBadge status={user.role} />
+            {user.role === "seller" && user.sellerVerified && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                Verified Seller
+              </span>
+            )}
           </div>
         </div>
 

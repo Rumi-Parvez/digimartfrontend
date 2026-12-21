@@ -5,12 +5,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Bookmark, ShoppingCart, Star } from "lucide-react";
+import { Bookmark, GitCompareArrows, ShoppingCart, Star } from "lucide-react";
 import { toast } from "sonner";
 
 import defaultAvatar from "@/assets/digimartcherecter/smile-happy.png";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { api, getErrorMessage } from "@/lib/api";
+import { toggleCompare, useCompare } from "@/lib/compare";
 
 export interface ProductCardData {
   id: string;
@@ -36,7 +37,9 @@ export function ProductCard({ product }: { product: ProductCardData }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { isAuthenticated, role } = useCurrentUser();
+  const { slugs: compareSlugs } = useCompare();
   const [failedThumbnail, setFailedThumbnail] = React.useState<string | null>(null);
+  const inCompare = compareSlugs.includes(product.slug);
 
   const hasDiscount =
     typeof product.discountPrice === "number" &&
@@ -78,6 +81,17 @@ export function ProductCard({ product }: { product: ProductCardData }) {
       return;
     }
     saveMutation.mutate();
+  };
+
+  const handleCompare = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const result = toggleCompare(product.slug);
+    if (!result.ok) {
+      toast.info(result.reason || "Compare list is full");
+      return;
+    }
+    toast.success(result.added ? "Added to compare" : "Removed from compare");
   };
 
   const handleCart = (e: React.MouseEvent) => {
@@ -137,6 +151,21 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 bg-white/95 text-neutral-700 transition-colors hover:border-[#ed6507] hover:text-[#ed6507]"
         >
           <Bookmark className="h-3.5 w-3.5" />
+        </button>
+
+        <button
+          type="button"
+          onClick={handleCompare}
+          aria-label={inCompare ? "Remove from compare" : "Add to compare"}
+          aria-pressed={inCompare}
+          title={inCompare ? "Remove from compare" : "Add to compare"}
+          className={
+            inCompare
+              ? "absolute right-3 top-14 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#ed6507] bg-[#ed6507] text-white transition-colors"
+              : "absolute right-3 top-14 inline-flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 bg-white/95 text-neutral-700 transition-colors hover:border-[#ed6507] hover:text-[#ed6507]"
+          }
+        >
+          <GitCompareArrows className="h-3.5 w-3.5" />
         </button>
       </Link>
 

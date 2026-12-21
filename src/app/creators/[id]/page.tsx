@@ -3,11 +3,22 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Package, Star, Store } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  BadgeCheck,
+  Loader2,
+  Package,
+  Star,
+  Store,
+  UserCheck,
+  UserPlus,
+} from "lucide-react";
+import { toast } from "sonner";
 import defaultAvatar from "@/assets/digimartcherecter/smile-happy.png";
-import { api, ApiResponse } from "@/lib/api";
+import { api, ApiResponse, getErrorMessage } from "@/lib/api";
+import { useCurrentUser } from "@/hooks/use-current-user";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { ProductCard, ProductCardData } from "@/components/products/product-card";
@@ -21,6 +32,9 @@ interface PublicSellerPayload {
     storeName?: string | null;
     storeDescription?: string | null;
     createdAt?: string;
+    verified?: boolean;
+    followersCount?: number;
+    isFollowing?: boolean;
   };
   stats: {
     productsCount: number;
@@ -30,18 +44,70 @@ interface PublicSellerPayload {
   products: ProductCardData[];
 }
 
+interface FollowResult {
+  creatorId: string;
+  following: boolean;
+  followersCount: number;
+}
+
 export default function CreatorProfilePage() {
   const params = useParams<{ id: string }>();
   const id = params?.id;
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { user, isAuthenticated } = useCurrentUser();
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ["public", "seller", id],
+    queryKey: ["public", "seller", id, user?.id ?? "anon"],
     queryFn: async () => {
       const res = await api.get<ApiResponse<PublicSellerPayload>>(`/users/seller/${id}`);
       return res.data.data;
     },
     enabled: Boolean(id),
   });
+
+  const followMutation = useMutation({
+    mutationFn: async (currentlyFollowing: boolean) => {
+      const res = currentlyFollowing
+        ? await api.delete<ApiResponse<FollowResult>>(`/creators/${id}/follow`)
+        : await api.post<ApiResponse<FollowResult>>(`/creators/${id}/follow`);
+      return res.data.data;
+    },
+    onSuccess: (result, wasFollowing) => {
+      queryClient.setQueryData<PublicSellerPayload>(
+        ["public", "seller", id, user?.id ?? "anon"],
+        (prev) =>
+          prev
+            ? {
+                ...prev,
+                seller: {
+                  ...prev.seller,
+                  isFollowing: result.following,
+                  followersCount: result.followersCount,
+                },
+              }
+            : prev,
+      );
+      void queryClient.invalidateQueries({ queryKey: ["public", "seller", id] });
+      toast.success(
+        wasFollowing ? "Unfollowed creator" : "You are now following this creator",
+      );
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
+  const handleFollow = () => {
+    if (!data) return;
+    if (!isAuthenticated) {
+      router.push(`/login?redirect=${encodeURIComponent(`/creators/${id}`)}`);
+      return;
+    }
+    followMutation.mutate(Boolean(data.seller.isFollowing));
+  };
+
+  const isSelf = Boolean(user?.id && data?.seller.id && user.id === data.seller.id);
+  const isFollowing = Boolean(data?.seller.isFollowing);
+  const followersCount = data?.seller.followersCount ?? 0;
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-[#0a0a0a]">
@@ -88,9 +154,16 @@ export default function CreatorProfilePage() {
                     />
                   </div>
                   <div>
-                    <span className="rounded-full bg-[#ed6507]/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#ed6507]">
-                      Verified Creator
-                    </span>
+                    {data.seller.verified ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#ed6507]/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#ed6507]">
+                        <BadgeCheck className="h-3 w-3" />
+                        Verified Creator
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                        Creator
+                      </span>
+                    )}
                     <h1 className="mt-1.5 text-2xl font-extrabold text-black">
                       {data.seller.storeName || data.seller.name}
                     </h1>
@@ -100,31 +173,58 @@ export default function CreatorProfilePage() {
                         {data.seller.storeDescription || data.seller.bio}
                       </p>
                     )}
+                    <p className="mt-2 text-[11px] font-medium text-neutral-500">
+                      {followersCount} follower{followersCount === 1 ? "" : "s"}
+                    </p>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3 text-center">
-                  <div className="rounded-2xl border border-neutral-200 bg-white px-4 py-3">
-                    <p className="text-lg font-extrabold text-black">
-                      {data.stats.productsCount}
-                    </p>
-                    <p className="text-[11px] text-neutral-500">Products</p>
+                <div className="flex flex-col gap-3 sm:items-end">
+                  <div className="grid grid-cols-3 gap-3 text-center">
+                    <div className="rounded-2xl border border-neutral-200 bg-white px-4 py-3">
+                      <p className="text-lg font-extrabold text-black">
+                        {data.stats.productsCount}
+                      </p>
+                      <p className="text-[11px] text-neutral-500">Products</p>
+                    </div>
+                    <div className="rounded-2xl border border-neutral-200 bg-white px-4 py-3">
+                      <p className="text-lg font-extrabold text-black">
+                        {data.stats.totalSales}
+                      </p>
+                      <p className="text-[11px] text-neutral-500">Sales</p>
+                    </div>
+                    <div className="rounded-2xl border border-neutral-200 bg-white px-4 py-3">
+                      <p className="flex items-center justify-center gap-1 text-lg font-extrabold text-black">
+                        <Star className="h-4 w-4 fill-[#ed6507] text-[#ed6507]" />
+                        {data.stats.avgRating > 0
+                          ? data.stats.avgRating.toFixed(1)
+                          : "New"}
+                      </p>
+                      <p className="text-[11px] text-neutral-500">Rating</p>
+                    </div>
                   </div>
-                  <div className="rounded-2xl border border-neutral-200 bg-white px-4 py-3">
-                    <p className="text-lg font-extrabold text-black">
-                      {data.stats.totalSales}
-                    </p>
-                    <p className="text-[11px] text-neutral-500">Sales</p>
-                  </div>
-                  <div className="rounded-2xl border border-neutral-200 bg-white px-4 py-3">
-                    <p className="flex items-center justify-center gap-1 text-lg font-extrabold text-black">
-                      <Star className="h-4 w-4 fill-[#ed6507] text-[#ed6507]" />
-                      {data.stats.avgRating > 0
-                        ? data.stats.avgRating.toFixed(1)
-                        : "New"}
-                    </p>
-                    <p className="text-[11px] text-neutral-500">Rating</p>
-                  </div>
+
+                  {!isSelf && (
+                    <button
+                      type="button"
+                      onClick={handleFollow}
+                      disabled={followMutation.isPending}
+                      className={
+                        isFollowing
+                          ? "inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-black transition-colors hover:border-[#ed6507] hover:text-[#ed6507] disabled:opacity-60 sm:w-auto"
+                          : "inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#ed6507] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#d95804] disabled:opacity-60 sm:w-auto"
+                      }
+                    >
+                      {followMutation.isPending ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : isFollowing ? (
+                        <UserCheck className="h-3.5 w-3.5" />
+                      ) : (
+                        <UserPlus className="h-3.5 w-3.5" />
+                      )}
+                      <span>{isFollowing ? "Following" : "Follow Creator"}</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

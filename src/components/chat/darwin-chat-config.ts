@@ -22,7 +22,7 @@ export type ChatRole = "buyer" | "seller" | "admin";
 export interface ChatLink {
   label: string;
   href: string;
-  kind?: "catalog" | "guide";
+  kind?: "catalog" | "guide" | "web";
 }
 
 export interface ChatMessage {
@@ -83,15 +83,69 @@ export function isSafeInternalHref(href: string) {
   return href.startsWith("/") && !href.startsWith("//");
 }
 
-/** Progress steps shown while Darwin is "thinking" before the preview reply appears. */
+export function isSafeExternalHref(href: string) {
+  try {
+    const url = new URL(href);
+    return (url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
+/** Progress steps shown while DigiMart Intelligence is answering. */
 export const THINKING_STEPS = [
   "Reading your question",
-  "Checking DigiMart help topics",
-  "Drafting the preview reply",
+  "Checking DigiMart data and guides",
+  "Generating your answer",
 ] as const;
 
-export const PREVIEW_REPLY_LEAD =
-  "I'm in preview mode right now — my AI model isn't connected to DigiMart yet, so I can't generate a real answer to that yet. Once the model API is switched on, I'll answer questions like this right here.";
+/** Response shape of POST /api/v1/ai/chat (see backend src/modules/ai). */
+export interface AiChatCitation {
+  title: string;
+  link: string | null;
+  category?: string;
+}
+
+export interface AiChatResponse {
+  conversationId: string | null;
+  message: {
+    id: string;
+    role: "assistant";
+    content: string;
+    createdAt: string;
+  };
+  reply: string;
+  model: string;
+  provider: string;
+  fallbackUsed: boolean;
+  toolsUsed: string[];
+  citations: AiChatCitation[];
+  flagged?: boolean;
+  latencyMs?: number;
+}
+
+export interface ServerChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  createdAt: string | null;
+  model?: string | null;
+  fallbackUsed?: boolean;
+  toolsUsed?: string[];
+}
+
+export interface ServerConversationSummary {
+  id: string;
+  title: string;
+  messageCount: number;
+  preview: string;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface ServerConversationDetail extends ServerConversationSummary {
+  messages: ServerChatMessage[];
+}
 
 export function catalogLink(query: string): ChatLink {
   return {
@@ -107,7 +161,7 @@ export function buildReplyLinks(query: string, faqLinks: ChatLink[] = []): ChatL
 
   for (const link of faqLinks) {
     if (!link || typeof link.href !== "string" || seen.has(link.href)) continue;
-    if (!isSafeInternalHref(link.href)) continue;
+    if (link.kind === "web" ? !isSafeExternalHref(link.href) : !isSafeInternalHref(link.href)) continue;
     seen.add(link.href);
     links.push(link);
   }

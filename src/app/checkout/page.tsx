@@ -14,6 +14,10 @@ import { CopyButton } from "@/components/shared/copy-button";
 interface OrderDetail {
   orderId: string;
   totalAmount: number;
+  subtotal?: number;
+  discountTotal?: number;
+  couponCode?: string | null;
+  couponDiscount?: number;
   status: string;
   payment: { status: string; gateway?: string | null; amount?: number };
   items: Array<{ productId: string; name: string; unitPrice: number }>;
@@ -91,6 +95,28 @@ function CheckoutContent() {
                   </span>
                 </div>
               ))}
+              {typeof order.subtotal === "number" && (
+                <div className="flex items-center justify-between border-t border-neutral-100 pt-2 text-xs">
+                  <span className="text-neutral-500">Subtotal</span>
+                  <span className="font-semibold text-black">${order.subtotal.toFixed(2)}</span>
+                </div>
+              )}
+              {typeof order.discountTotal === "number" && order.discountTotal > 0 && (
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-neutral-500">Discounts</span>
+                  <span className="font-semibold text-emerald-600">
+                    -${Math.max(0, order.discountTotal - (order.couponDiscount ?? 0)).toFixed(2)}
+                  </span>
+                </div>
+              )}
+              {order.couponCode && (
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-neutral-500">Coupon ({order.couponCode})</span>
+                  <span className="font-semibold text-emerald-600">
+                    -${(order.couponDiscount ?? 0).toFixed(2)}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="flex items-center justify-between text-base font-extrabold">

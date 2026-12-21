@@ -17,6 +17,9 @@ export interface AppUser {
   bio?: string | null;
   storeName?: string | null;
   storeDescription?: string | null;
+  sellerVerified?: boolean;
+  sellerVerificationStatus?: string | null;
+  followingCount?: number;
   createdAt?: string;
 }
 

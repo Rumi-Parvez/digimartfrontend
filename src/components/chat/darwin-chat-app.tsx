@@ -16,6 +16,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  ExternalLink,
   FileText,
   Home,
   LayoutDashboard,
@@ -36,20 +37,23 @@ import {
   type UserRole,
 } from "@/hooks/use-current-user";
 import { signOut } from "@/lib/auth-client";
+import { api, getErrorMessage, type ApiResponse } from "@/lib/api";
 import { DARWIN_PORTRAITS } from "@/components/chat/darwin-portraits";
 import {
-  PREVIEW_REPLY_LEAD,
   ROLE_CHAT_CONFIG,
   THINKING_STEPS,
   buildReplyLinks,
   conversationTitle,
   createId,
   isSafeInternalHref,
-  storageKeyFor,
+  isSafeExternalHref,
+  type AiChatResponse,
   type ChatLink,
   type ChatMessage,
   type Conversation,
   type FaqPrompt,
+  type ServerConversationDetail,
+  type ServerConversationSummary,
 } from "@/components/chat/darwin-chat-config";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -83,7 +87,6 @@ const EMPTY_MESSAGES: ChatMessage[] = [];
 
 const THINKING_START_DELAY = 420;
 const THINKING_STEP_DELAY = 620;
-const FINAL_REPLY_DELAY = 260;
 
 interface PendingReply {
   conversationId: string;
@@ -103,79 +106,87 @@ function getInitials(name: string) {
   );
 }
 
-function sanitizeConversations(value: unknown): Conversation[] {
-  if (!Array.isArray(value)) return [];
-  const result: Conversation[] = [];
-
-  for (const entry of value) {
-    if (!entry || typeof entry !== "object") continue;
-    const raw = entry as Partial<Conversation>;
-    if (
-      typeof raw.id !== "string" ||
-      typeof raw.title !== "string" ||
-      !Array.isArray(raw.messages)
-    ) {
-      continue;
-    }
-
-    const messages: ChatMessage[] = [];
-    for (const item of raw.messages) {
-      if (!item || typeof item !== "object") continue;
-      const message = item as Partial<ChatMessage>;
-      if (
-        typeof message.id !== "string" ||
-        (message.role !== "user" && message.role !== "assistant") ||
-        typeof message.text !== "string"
-      ) {
-        continue;
-      }
-
-      const links = Array.isArray(message.links)
-        ? message.links
-            .filter(
-              (link): link is ChatLink =>
-                Boolean(link) &&
-                typeof link?.label === "string" &&
-                typeof link?.href === "string" &&
-                isSafeInternalHref(link.href),
-            )
-            .slice(0, 6)
-            .map((link) => ({
-              label: link.label.slice(0, 120),
-              href: link.href,
-              kind:
-                link.kind === "catalog" || link.kind === "guide"
-                  ? link.kind
-                  : undefined,
-            }))
-        : undefined;
-
-      messages.push({
-        id: message.id,
-        role: message.role,
-        text: message.text,
-        query:
-          typeof message.query === "string" ? message.query : undefined,
-        links: links && links.length > 0 ? links : undefined,
-      });
-    }
-
-    if (messages.length === 0) continue;
-    const createdAt =
-      typeof raw.createdAt === "number" ? raw.createdAt : Date.now();
-    const updatedAt =
-      typeof raw.updatedAt === "number" ? raw.updatedAt : createdAt;
-
-    result.push({
-      id: raw.id,
-      title: raw.title.slice(0, 80),
-      messages,
-      createdAt,
-      updatedAt,
-    });
+async function consumeChatStream(
+  response: Response,
+  onDelta: (delta: string) => void,
+): Promise<AiChatResponse> {
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(
+      typeof body?.message === "string"
+        ? body.message
+        : "The AI assistant is temporarily unavailable.",
+    );
   }
+  if (!response.body) throw new Error("Streaming is unavailable in this browser.");
 
-  return result;
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let completed: AiChatResponse | null = null;
+
+  const processFrame = (frame: string) => {
+    const data = frame
+      .split(/\r?\n/)
+      .find((line) => line.startsWith("data:"))
+      ?.slice(5)
+      .trim();
+    if (!data) return;
+
+    let event: {
+      type?: string;
+      text?: string;
+      data?: AiChatResponse;
+      message?: string;
+    };
+    try {
+      event = JSON.parse(data);
+    } catch {
+      throw new Error("The AI stream returned an invalid response.");
+    }
+
+    if (event.type === "delta" && typeof event.text === "string") {
+      onDelta(event.text);
+    } else if (event.type === "complete" && event.data) {
+      completed = event.data;
+    } else if (event.type === "error") {
+      throw new Error(event.message || "The AI response was interrupted.");
+    }
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    buffer += decoder.decode(value, { stream: !done });
+    const frames = buffer.split(/\r?\n\r?\n/);
+    buffer = frames.pop() || "";
+    frames.forEach(processFrame);
+    if (done) break;
+  }
+  if (buffer.trim()) processFrame(buffer);
+  if (!completed) throw new Error("The AI stream ended before the response was complete.");
+  return completed;
+}
+
+/** Convert a conversation stored by the backend into the local UI shape. */
+function serverConversationToLocal(detail: ServerConversationDetail): Conversation {
+  const created = detail.createdAt ? Date.parse(detail.createdAt) : NaN;
+  const updated = detail.updatedAt ? Date.parse(detail.updatedAt) : NaN;
+  const createdAt = Number.isFinite(created) ? created : Date.now();
+  const messages: ChatMessage[] = (detail.messages ?? [])
+    .filter(
+      (m) =>
+        m &&
+        (m.role === "user" || m.role === "assistant") &&
+        typeof m.content === "string",
+    )
+    .map((m) => ({ id: m.id, role: m.role, text: m.content }));
+  return {
+    id: detail.id,
+    title: detail.title || "New conversation",
+    messages,
+    createdAt,
+    updatedAt: Number.isFinite(updated) ? updated : createdAt,
+  };
 }
 
 function DarwinMark({
@@ -575,18 +586,20 @@ function Composer({
         />
 
         <div className="mt-2 flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2 text-xs text-neutral-500">
-            <DarwinMark className="h-5 w-5 rounded-md" />
-            <span className="font-medium text-neutral-700">Darwin</span>
-            <Badge
-              variant="secondary"
-              className="h-4 px-1.5 text-[10px] font-medium text-neutral-500"
-            >
-              Preview
-            </Badge>
-            <span className="hidden truncate text-neutral-400 sm:inline">
-              · chat only
-            </span>
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2 text-xs text-neutral-500">
+              <DarwinMark className="h-5 w-5 rounded-md" />
+              <span className="font-medium text-neutral-700">Darwin</span>
+              <Badge
+                variant="secondary"
+                className="h-4 px-1.5 text-[10px] font-medium text-neutral-500"
+              >
+                AI
+              </Badge>
+              <span className="hidden truncate text-neutral-400 sm:inline">
+                · live answers
+              </span>
+            </div>
           </div>
 
           <Button
@@ -633,7 +646,7 @@ function MessageItem({ message }: { message: ChatMessage }) {
             variant="secondary"
             className="h-4 px-1.5 text-[10px] font-medium text-neutral-500"
           >
-            Preview
+            AI
           </Badge>
         </div>
 
@@ -642,24 +655,40 @@ function MessageItem({ message }: { message: ChatMessage }) {
 
           {links.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              {links.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "sm" }),
-                    "h-8 max-w-full gap-1.5 rounded-lg border-neutral-200 bg-white px-2.5 text-xs font-medium text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900 dark:border-neutral-200 dark:bg-white dark:text-neutral-700 dark:hover:border-neutral-300 dark:hover:bg-neutral-50 dark:hover:text-neutral-900",
-                  )}
-                >
-                  {link.kind === "catalog" ? (
-                    <Search className="size-3.5 text-[#ed6507]" />
-                  ) : (
-                    <FileText className="size-3.5 text-[#ed6507]" />
-                  )}
-                  <span className="max-w-[280px] truncate">{link.label}</span>
-                  <ArrowUpRight className="size-3.5 text-neutral-400" />
-                </Link>
-              ))}
+              {links.map((link) => {
+                const className = cn(
+                  buttonVariants({ variant: "outline", size: "sm" }),
+                  "h-8 max-w-full gap-1.5 rounded-lg border-neutral-200 bg-white px-2.5 text-xs font-medium text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50 hover:text-neutral-900 dark:border-neutral-200 dark:bg-white dark:text-neutral-700 dark:hover:border-neutral-300 dark:hover:bg-neutral-50 dark:hover:text-neutral-900",
+                );
+                const content = (
+                  <>
+                    {link.kind === "catalog" ? (
+                      <Search className="size-3.5 text-[#ed6507]" />
+                    ) : link.kind === "web" ? (
+                      <ExternalLink className="size-3.5 text-[#ed6507]" />
+                    ) : (
+                      <FileText className="size-3.5 text-[#ed6507]" />
+                    )}
+                    <span className="max-w-[280px] truncate">{link.label}</span>
+                    <ArrowUpRight className="size-3.5 text-neutral-400" />
+                  </>
+                );
+                return link.kind === "web" ? (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={className}
+                  >
+                    {content}
+                  </a>
+                ) : (
+                  <Link key={link.href} href={link.href} className={className}>
+                    {content}
+                  </Link>
+                );
+              })}
             </div>
           )}
         </div>
@@ -669,7 +698,8 @@ function MessageItem({ message }: { message: ChatMessage }) {
 }
 
 function ThinkingMessage({ step }: { step: number }) {
-  const total = THINKING_STEPS.length;
+  const steps = THINKING_STEPS;
+  const total = steps.length;
   const clamped = Math.min(Math.max(step, 0), total);
   const value = Math.round((clamped / total) * 100);
 
@@ -704,7 +734,7 @@ function ThinkingMessage({ step }: { step: number }) {
           />
 
           <ul className="mt-3 space-y-2">
-            {THINKING_STEPS.map((label, index) => {
+            {steps.map((label, index) => {
               const done = index < clamped;
               const active = index === clamped;
 
@@ -741,17 +771,6 @@ function ThinkingMessage({ step }: { step: number }) {
       </div>
     </div>
   );
-}
-
-function loadConversations(userId: string): Conversation[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(storageKeyFor(userId));
-    if (!raw) return [];
-    return sanitizeConversations(JSON.parse(raw));
-  } catch {
-    return [];
-  }
 }
 
 export function DarwinChatApp() {
@@ -810,9 +829,7 @@ function DarwinChatSession({ user, role, autoQuery }: DarwinChatSessionProps) {
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [conversations, setConversations] = useState<Conversation[]>(() =>
-    loadConversations(user.id),
-  );
+  const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState<PendingReply | null>(null);
@@ -838,17 +855,60 @@ function DarwinChatSession({ user, role, autoQuery }: DarwinChatSessionProps) {
     [conversations],
   );
 
-  // Persist conversations so history and sidebar links survive reloads.
+  // Load this user's persisted conversations from the backend (ownership is enforced
+  // server-side from the verified session; the user id is never sent as a claim).
   useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        storageKeyFor(user.id),
-        JSON.stringify(conversations),
-      );
-    } catch {
-      // Storage can fail (quota or private mode) — chat still works for this session.
-    }
-  }, [conversations, user.id]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const listRes = await api.get<ApiResponse<ServerConversationSummary[]>>(
+          "/ai/conversations",
+          { params: { limit: 20 } },
+        );
+        const summaries = Array.isArray(listRes.data.data)
+          ? listRes.data.data
+          : [];
+        const details = await Promise.all(
+          summaries.map(async (summary) => {
+            try {
+              const detailRes = await api.get<
+                ApiResponse<ServerConversationDetail>
+              >(`/ai/conversations/${encodeURIComponent(summary.id)}`);
+              return detailRes.data.data;
+            } catch {
+              return null;
+            }
+          }),
+        );
+        if (cancelled) return;
+        const loaded = details
+          .filter((d): d is ServerConversationDetail => Boolean(d && d.id))
+          .map(serverConversationToLocal);
+        setConversations((prev) => {
+          // Keep conversations started locally while this request was in flight
+          // (a local one whose title already exists on the server was persisted by
+          // the in-flight chat request, so the server copy wins).
+          const localOnly = prev.filter(
+            (c) =>
+              c.id.startsWith("chat_") &&
+              !loaded.some((l) => l.title === c.title),
+          );
+          const nonLocal = prev.filter((c) => !c.id.startsWith("chat_"));
+          const seen = new Set<string>();
+          return [...localOnly, ...nonLocal, ...loaded].filter((c) => {
+            if (seen.has(c.id)) return false;
+            seen.add(c.id);
+            return true;
+          });
+        });
+      } catch {
+        // History is a convenience; chat still works if this request fails.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [user.id]);
 
   // Auto-grow the prompt box.
   useEffect(() => {
@@ -911,43 +971,127 @@ function DarwinChatSession({ user, role, autoQuery }: DarwinChatSessionProps) {
         step: 0,
         faqLinks,
       });
+
+      // Conversations persisted by the backend have ids like "conv_..."; a freshly
+      // started local conversation is sent without an id so the server creates it.
+      const serverConversationId = activeId?.startsWith("conv_") ? activeId : null;
+      const guestHistory = serverConversationId
+        ? undefined
+        : (activeConversation?.messages ?? [])
+            .slice(-10)
+            .map((message) => ({
+              role: message.role,
+              content: message.text.slice(0, 4000),
+            }));
+      const assistantMessageId = createId("msg");
+      let streamedText = "";
+      const upsertAssistantMessage = (reply: ChatMessage, serverId?: string | null) => {
+        setConversations((prev) =>
+          prev.map((conversation) => {
+            if (conversation.id !== targetConversationId) return conversation;
+            const messages = [...conversation.messages];
+            const index = messages.findIndex((message) => message.id === assistantMessageId);
+            if (index >= 0) messages[index] = reply;
+            else messages.push(reply);
+            return {
+              ...conversation,
+              ...(serverId ? { id: serverId } : {}),
+              messages,
+              updatedAt: Date.now(),
+            };
+          }),
+        );
+      };
+
+      void (async () => {
+        try {
+          const response = await fetch("/api/v1/ai/chat/stream", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: text,
+              ...(serverConversationId
+                ? { conversationId: serverConversationId }
+                : { history: guestHistory }),
+            }),
+          });
+          const data = await consumeChatStream(response, (delta) => {
+            streamedText += delta;
+            upsertAssistantMessage({
+              id: assistantMessageId,
+              role: "assistant",
+              text: streamedText,
+              query: text,
+            });
+          });
+          const serverId = data.conversationId;
+          const citationLinks: ChatLink[] = (data.citations ?? [])
+            .filter(
+              (c): c is { title: string; link: string; category?: string } =>
+                Boolean(c) &&
+                typeof c.title === "string" &&
+                typeof c.link === "string" &&
+                (c.category === "web"
+                  ? isSafeExternalHref(c.link)
+                  : isSafeInternalHref(c.link)),
+            )
+            .slice(0, 4)
+            .map((c) => ({
+              label: c.title,
+              href: c.link,
+              kind: c.category === "web" ? "web" : "guide",
+            }));
+          const reply: ChatMessage = {
+            id: assistantMessageId,
+            role: "assistant",
+            text:
+              data.reply ||
+              data.message?.content ||
+              "I couldn't generate a response for that. Please try rephrasing your question.",
+            query: text,
+            links: buildReplyLinks(text, [...citationLinks, ...faqLinks]),
+          };
+
+          upsertAssistantMessage(reply, serverId);
+          if (serverId && serverId !== targetConversationId) {
+            setActiveId((prev) =>
+              prev === targetConversationId ? serverId : prev,
+            );
+          }
+        } catch (err) {
+          const message = err instanceof Error
+            ? err.message
+            : getErrorMessage(err, "The AI assistant is temporarily unavailable. Please try again in a moment.");
+          toast.error(message);
+          const failureReply: ChatMessage = {
+            id: assistantMessageId,
+            role: "assistant",
+            text: streamedText ? `${streamedText}\n\n${message}` : message,
+            query: text,
+          };
+          upsertAssistantMessage(failureReply);
+        } finally {
+          setPending((prev) =>
+            prev && prev.conversationId === targetConversationId ? null : prev,
+          );
+        }
+      })();
     },
-    [activeId, pending, roleConfig.prompts],
+    [activeConversation, activeId, pending, roleConfig.prompts],
   );
 
-  // Step through the "thinking" progress, then post an honest preview reply.
+  // Advance the "thinking" progress while the backend generates the real answer.
   useEffect(() => {
     if (!pending) return;
-
-    if (pending.step >= THINKING_STEPS.length) {
-      const timer = window.setTimeout(() => {
-        const reply: ChatMessage = {
-          id: createId("msg"),
-          role: "assistant",
-          text: PREVIEW_REPLY_LEAD,
-          query: pending.query,
-          links: buildReplyLinks(pending.query, pending.faqLinks),
-        };
-        setConversations((prev) =>
-          prev.map((conversation) =>
-            conversation.id === pending.conversationId
-              ? {
-                  ...conversation,
-                  messages: [...conversation.messages, reply],
-                  updatedAt: Date.now(),
-                }
-              : conversation,
-          ),
-        );
-        setPending(null);
-      }, FINAL_REPLY_DELAY);
-      return () => window.clearTimeout(timer);
-    }
+    if (pending.step >= THINKING_STEPS.length - 1) return;
 
     const delay = pending.step === 0 ? THINKING_START_DELAY : THINKING_STEP_DELAY;
     const timer = window.setTimeout(() => {
       setPending((prev) =>
-        prev ? { ...prev, step: prev.step + 1 } : prev,
+        prev
+          ? { ...prev, step: Math.min(prev.step + 1, THINKING_STEPS.length - 1) }
+          : prev,
       );
     }, delay);
     return () => window.clearTimeout(timer);
@@ -986,15 +1130,37 @@ function DarwinChatSession({ user, role, autoQuery }: DarwinChatSessionProps) {
     setMobileNavOpen(false);
   }, []);
 
-  const handleDeleteConversation = useCallback((id: string) => {
-    setConversations((prev) =>
-      prev.filter((conversation) => conversation.id !== id),
-    );
-    setActiveId((prev) => (prev === id ? null : prev));
-    setPending((prev) =>
-      prev && prev.conversationId === id ? null : prev,
-    );
-  }, []);
+  const handleDeleteConversation = useCallback(
+    (id: string) => {
+      const snapshot = conversations;
+      setConversations((prev) =>
+        prev.filter((conversation) => conversation.id !== id),
+      );
+      setActiveId((prev) => (prev === id ? null : prev));
+      setPending((prev) =>
+        prev && prev.conversationId === id ? null : prev,
+      );
+
+      // Server-persisted conversations are deleted on the backend too. Ownership is
+      // checked there; a failed delete restores the local entry and reports why.
+      if (id.startsWith("conv_")) {
+        api
+          .delete(`/ai/conversations/${encodeURIComponent(id)}`)
+          .catch((err) => {
+            toast.error(
+              getErrorMessage(err, "Could not delete the conversation."),
+            );
+            const removed = snapshot.find((c) => c.id === id);
+            if (removed) {
+              setConversations((prev) =>
+                prev.some((c) => c.id === id) ? prev : [removed, ...prev],
+              );
+            }
+          });
+      }
+    },
+    [conversations],
+  );
 
   const handleNewChat = useCallback(() => {
     if (pending) return;
@@ -1184,8 +1350,8 @@ function DarwinChatSession({ user, role, autoQuery }: DarwinChatSessionProps) {
               <div className="shrink-0 border-t border-neutral-200 bg-white px-4 pb-4 pt-3 sm:px-6 sm:pb-5">
                 <Composer {...composerProps} variant="docked" />
                 <p className="mx-auto mt-2 max-w-[680px] text-center text-[11px] text-neutral-400">
-                  Darwin is in preview mode — AI answers arrive once the model
-                  is connected.
+                  Darwin is powered by DigiMart Intelligence. Answers can be
+                  imperfect — verify important details.
                 </p>
               </div>
             </>
@@ -1200,10 +1366,10 @@ function DarwinChatSession({ user, role, autoQuery }: DarwinChatSessionProps) {
                       className="inline-flex max-w-full items-center gap-2 rounded-full border border-neutral-200 bg-white py-1 pl-1 pr-3 text-xs text-neutral-600 outline-none transition-colors hover:border-neutral-300 focus-visible:ring-2 focus-visible:ring-neutral-300"
                     >
                       <span className="rounded-full bg-neutral-900 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-                        Preview
+                        Live
                       </span>
                       <span className="truncate">
-                        Darwin AI chat is now open
+                        DigiMart Intelligence is connected
                       </span>
                       <ChevronRight className="size-3.5 shrink-0 text-neutral-400" />
                     </button>
@@ -1245,8 +1411,9 @@ function DarwinChatSession({ user, role, autoQuery }: DarwinChatSessionProps) {
                   </div>
 
                   <p className="mt-4 text-center text-[11px] text-neutral-400">
-                    {roleConfig.label} workspace · Preview mode — AI answers
-                    arrive once the model is connected.
+                    {roleConfig.label} workspace · Powered by DigiMart
+                    Intelligence. Answers can be imperfect — verify important
+                    details.
                   </p>
                 </div>
               </div>

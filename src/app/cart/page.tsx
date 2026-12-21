@@ -1,11 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Loader2, Package, ShoppingCart, Trash2 } from "lucide-react";
+import { ArrowRight, Loader2, Package, ShoppingCart, TicketPercent, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, ApiResponse, getErrorMessage } from "@/lib/api";
 import { Navbar } from "@/components/layout/navbar";
@@ -35,15 +35,59 @@ interface CartPayload {
   };
 }
 
+interface CouponValidation {
+  code: string;
+  description: string;
+  discountType: "percent" | "fixed";
+  discountValue: number;
+  discount: number;
+  subtotal: number;
+  totalAfterDiscount: number;
+}
+
 export default function CartPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<CouponValidation | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
 
   const cartQuery = useQuery({
     queryKey: ["cart", "list"],
     queryFn: async () => {
       const res = await api.get<ApiResponse<CartPayload>>("/cart");
       return res.data.data;
+    },
+  });
+
+  const cartTotal = cartQuery.data?.summary.total ?? 0;
+  // A coupon is always validated against the current cart total. If the cart changes
+  // (item added/removed) the previously applied discount is treated as stale client-side
+  // and must be applied again; the backend always recomputes the money anyway.
+  const effectiveCoupon =
+    appliedCoupon && cartQuery.data && appliedCoupon.subtotal === cartTotal
+      ? appliedCoupon
+      : null;
+  const couponStale = Boolean(appliedCoupon && cartQuery.data && !effectiveCoupon);
+
+  const couponMutation = useMutation({
+    mutationFn: async (code: string) => {
+      const res = await api.post<ApiResponse<CouponValidation>>("/coupons/validate", {
+        code,
+        subtotal: cartTotal,
+      });
+      return res.data.data;
+    },
+    onSuccess: (coupon) => {
+      setAppliedCoupon(coupon);
+      setCouponInput(coupon.code);
+      setCouponError(null);
+      toast.success(`Coupon ${coupon.code} applied — you save $${coupon.discount.toFixed(2)}`);
+    },
+    onError: (err) => {
+      const message = getErrorMessage(err, "Could not apply coupon");
+      setCouponError(message);
+      toast.error(message);
     },
   });
 
@@ -82,10 +126,16 @@ export default function CartPage() {
           totalAmount: number;
           payment?: { status?: string; gateway?: string | null };
         }>
-      >("/orders", { fromCart: true });
+      >("/orders", {
+        fromCart: true,
+        ...(effectiveCoupon ? { couponCode: effectiveCoupon.code } : {}),
+      });
       return res.data.data;
     },
     onSuccess: (order) => {
+      setAppliedCoupon(null);
+      setCouponInput("");
+      setCouponError(null);
       void queryClient.invalidateQueries({ queryKey: ["cart"] });
       void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
       void queryClient.invalidateQueries({ queryKey: ["buyer", "purchases"] });
@@ -106,6 +156,8 @@ export default function CartPage() {
 
   const cart = cartQuery.data;
   const items = cart?.items || [];
+  const couponDiscount = effectiveCoupon?.discount ?? 0;
+  const finalTotal = Math.max(0, (cart?.summary.total ?? 0) - couponDiscount);
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-[#0a0a0a]">
@@ -206,6 +258,74 @@ export default function CartPage() {
             <div className="lg:col-span-4">
               <div className="glass-panel rounded-2xl p-6 space-y-4">
                 <h2 className="text-base font-bold text-black">Order Summary</h2>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const code = couponInput.trim();
+                    if (code.length < 2) return;
+                    couponMutation.mutate(code);
+                  }}
+                  className="space-y-2"
+                >
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
+                    <TicketPercent className="h-3.5 w-3.5 text-[#ed6507]" />
+                    Promo Code
+                  </p>
+                  {effectiveCoupon ? (
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs">
+                      <span className="flex min-w-0 items-center gap-1.5 font-semibold text-emerald-700">
+                        <TicketPercent className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{effectiveCoupon.code} applied</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAppliedCoupon(null);
+                          setCouponInput("");
+                          setCouponError(null);
+                        }}
+                        className="shrink-0 text-[11px] font-semibold text-emerald-700 hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <input
+                        value={couponInput}
+                        onChange={(e) => {
+                          setCouponInput(e.target.value.toUpperCase());
+                          setCouponError(null);
+                        }}
+                        placeholder="Enter coupon code"
+                        maxLength={32}
+                        aria-label="Coupon code"
+                        className="h-9 min-w-0 flex-1 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-medium uppercase text-black outline-none placeholder:normal-case placeholder:text-neutral-400 focus:border-[#ed6507]"
+                      />
+                      <button
+                        type="submit"
+                        disabled={couponMutation.isPending || couponInput.trim().length < 2}
+                        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-[#ed6507] hover:text-[#ed6507] disabled:opacity-50"
+                      >
+                        {couponMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        Apply
+                      </button>
+                    </div>
+                  )}
+                  {couponStale && (
+                    <p className="text-[11px] text-amber-600">
+                      Cart changed — please re-apply your coupon to recalculate the discount.
+                    </p>
+                  )}
+                  {couponError && !effectiveCoupon && (
+                    <p className="text-[11px] text-red-600">{couponError}</p>
+                  )}
+                  {effectiveCoupon?.description && (
+                    <p className="text-[11px] text-neutral-500">{effectiveCoupon.description}</p>
+                  )}
+                </form>
+
                 <div className="space-y-2 border-y border-neutral-200 py-4 text-xs">
                   <div className="flex justify-between">
                     <span className="text-neutral-500">Subtotal</span>
@@ -219,11 +339,19 @@ export default function CartPage() {
                       -${cart?.summary.discountTotal.toFixed(2)}
                     </span>
                   </div>
+                  {effectiveCoupon && (
+                    <div className="flex justify-between">
+                      <span className="text-neutral-500">Coupon ({effectiveCoupon.code})</span>
+                      <span className="font-semibold text-emerald-600">
+                        -${couponDiscount.toFixed(2)}
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div className="flex items-center justify-between text-base font-extrabold">
                   <span>Total</span>
                   <span className="text-[#ed6507]">
-                    ${cart?.summary.total.toFixed(2)}
+                    ${finalTotal.toFixed(2)}
                   </span>
                 </div>
                 <button

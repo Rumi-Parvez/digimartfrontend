@@ -9,14 +9,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
+  BadgeCheck,
   Bookmark,
   Check,
   CheckCircle2,
   ChevronRight,
   Download,
   FileType,
+  GitCompareArrows,
   HardDrive,
   Loader2,
+  Megaphone,
   Package,
   ShieldCheck,
   ShoppingCart,
@@ -26,10 +29,10 @@ import { toast } from "sonner";
 
 import defaultAvatar from "@/assets/digimartcherecter/smile-happy.png";
 import { api, ApiResponse, getErrorMessage } from "@/lib/api";
+import { toggleCompare, useCompare } from "@/lib/compare";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
-import { CopyButton } from "@/components/shared/copy-button";
 import { MotionReveal } from "@/components/shared/motion-reveal";
 import { SharePanel } from "@/components/shared/share-panel";
 import { Textarea } from "@/components/ui/textarea";
@@ -57,9 +60,19 @@ interface ProductDetail {
   sellerId: string;
   sellerName: string;
   sellerImage?: string | null;
+  sellerVerified?: boolean;
+  sellerStoreName?: string | null;
   rating: number;
   reviewCount: number;
   totalSales: number;
+  latestUpdateAt?: string | null;
+  updates?: Array<{
+    id?: string | null;
+    title: string;
+    message: string;
+    version?: string | null;
+    createdAt?: string | null;
+  }>;
   status: string;
   createdAt: string;
 }
@@ -111,6 +124,17 @@ interface CreatedOrder {
   };
 }
 
+function formatShortDate(value?: string | null) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
 /* =========================================
    PRODUCT DETAIL PAGE
 ========================================= */
@@ -123,6 +147,7 @@ export default function ProductDetailPage() {
   const queryClient = useQueryClient();
 
   const { user, isAuthenticated, role } = useCurrentUser();
+  const { slugs: compareSlugs } = useCompare();
 
   const [activeImage, setActiveImage] = useState<string | null>(null);
   const [failedImages, setFailedImages] = useState<string[]>([]);
@@ -427,11 +452,326 @@ export default function ProductDetailPage() {
       ? activeImage
       : availableGallery[0]) || null;
 
-  const hasDiscount =
+  const hasDiscount = Boolean(
     product &&
-    typeof product.discountPrice === "number" &&
-    product.discountPrice >= 0 &&
-    product.discountPrice < product.regularPrice;
+      typeof product.discountPrice === "number" &&
+      product.discountPrice >= 0 &&
+      product.discountPrice < product.regularPrice
+  );
+
+  const discountPercent =
+    hasDiscount && product && product.regularPrice > 0 && typeof product.discountPrice === "number"
+      ? Math.max(
+          1,
+          Math.round(
+            ((product.regularPrice - product.discountPrice) / product.regularPrice) * 100
+          )
+        )
+      : 0;
+
+  const compareActive = Boolean(slug && compareSlugs.includes(slug));
+
+  /* =========================================
+     SHARED UI PIECES (rendered in the desktop sticky sidebar,
+     and inline at the right position on mobile)
+  ========================================= */
+
+  const purchaseCard = product ? (
+    <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] sm:p-6">
+      {/* PRICE + RATING */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-400">
+            One-time purchase
+          </p>
+          <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            {product.price === 0 ? (
+              <span className="text-3xl font-extrabold tracking-tight text-emerald-700 sm:text-[2rem]">
+                Free
+              </span>
+            ) : (
+              <span className="text-3xl font-extrabold tracking-tight text-black sm:text-[2rem]">
+                ${product.price.toFixed(2)}
+              </span>
+            )}
+
+            {hasDiscount && (
+              <span className="text-sm text-neutral-400 line-through">
+                ${product.regularPrice.toFixed(2)}
+              </span>
+            )}
+
+            {hasDiscount && discountPercent > 0 && (
+              <span className="rounded-full bg-[#ed6507]/10 px-2 py-0.5 text-[11px] font-bold text-[#ed6507]">
+                Save {discountPercent}%
+              </span>
+            )}
+          </div>
+        </div>
+
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-xs font-semibold text-black">
+          <Star className="h-3.5 w-3.5 fill-[#ed6507] text-[#ed6507]" />
+          {product.rating > 0 ? product.rating.toFixed(1) : "New"}
+        </span>
+      </div>
+
+      {/* OWNERSHIP NOTICE */}
+      {access?.owned && (
+        <div className="mt-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-5 text-emerald-800">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            You already own this asset
+            {access.entitlement?.source === "free" ? " (claimed for free)" : ""}.
+            Download it instantly below.
+          </span>
+        </div>
+      )}
+
+      {!access?.owned && (product.price === 0 || access?.isFree) && (
+        <div className="mt-4 flex items-start gap-2 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-xs leading-5 text-neutral-700">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#ed6507]" />
+          <span>
+            Free asset — no payment required. Sign in as a buyer to unlock the
+            download link instantly.
+          </span>
+        </div>
+      )}
+
+      {/* ACTION BUTTONS */}
+      <div className="mt-5 space-y-2.5">
+        {access?.owned && access.entitlement ? (
+          <button
+            type="button"
+            disabled={downloadMutation.isPending || !access.entitlement.hasFile}
+            onClick={() =>
+              access.entitlement &&
+              downloadMutation.mutate({
+                orderId: access.entitlement.orderId,
+                productId: product.id,
+              })
+            }
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#ed6507] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#d95804] disabled:opacity-60 sm:text-sm"
+          >
+            {downloadMutation.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            <span>
+              {downloadMutation.isPending
+                ? "Preparing download…"
+                : access.entitlement.source === "free"
+                  ? "Download Free Asset"
+                  : "Download Your Purchase"}
+            </span>
+          </button>
+        ) : access?.isOwner ? (
+          <Link
+            href="/dashboard/seller/products"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#0a0a0a] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#ed6507] sm:text-sm"
+          >
+            <span>Manage in Seller Dashboard</span>
+            <ArrowRight className="h-4 w-4 shrink-0" />
+          </Link>
+        ) : access?.isAdmin ? (
+          <Link
+            href="/dashboard/admin/products"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#0a0a0a] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#ed6507] sm:text-sm"
+          >
+            <span>Manage in Admin Dashboard</span>
+            <ArrowRight className="h-4 w-4 shrink-0" />
+          </Link>
+        ) : product.price === 0 || access?.isFree ? (
+          <button
+            type="button"
+            disabled={buyNowMutation.isPending || downloadMutation.isPending}
+            onClick={() =>
+              requireBuyerAction(() => buyNowMutation.mutate())
+            }
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#ed6507] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#d95804] disabled:opacity-60 sm:text-sm"
+          >
+            {buyNowMutation.isPending || downloadMutation.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            <span>
+              {buyNowMutation.isPending || downloadMutation.isPending
+                ? "Unlocking download…"
+                : "Get Free Download"}
+            </span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={buyNowMutation.isPending}
+            onClick={() => requireBuyerAction(() => buyNowMutation.mutate())}
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#ed6507] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#d95804] disabled:opacity-60 sm:text-sm"
+          >
+            {buyNowMutation.isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <>
+                <span>Proceed to Payment</span>
+                <ArrowRight className="h-4 w-4 shrink-0" />
+              </>
+            )}
+          </button>
+        )}
+
+        {access?.owned ? (
+          <Link
+            href="/dashboard/buyer/downloads"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Open My Downloads</span>
+          </Link>
+        ) : (
+          <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+            <button
+              type="button"
+              disabled={cartMutation.isPending}
+              onClick={() => requireBuyerAction(() => cartMutation.mutate())}
+              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black"
+            >
+              {cartMutation.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+              ) : (
+                <ShoppingCart className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span>Add to Cart</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={wishlistMutation.isPending}
+              onClick={() => {
+                if (!isAuthenticated) {
+                  router.push(
+                    `/login?redirect=${encodeURIComponent(`/products/${slug}`)}`
+                  );
+                  return;
+                }
+                wishlistMutation.mutate();
+              }}
+              className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black"
+            >
+              {wishlistMutation.isPending ? (
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+              ) : (
+                <Bookmark className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span>Save to Wishlist</span>
+            </button>
+          </div>
+        )}
+
+        {compareActive ? (
+          <div className="flex gap-2">
+            <Link
+              href="/compare"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full border border-[#ed6507] bg-[#ed6507]/10 px-3 text-xs font-semibold text-[#ed6507] transition-colors hover:bg-[#ed6507] hover:text-white"
+            >
+              <GitCompareArrows className="h-3.5 w-3.5 shrink-0" />
+              <span>View Compare</span>
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                if (!slug) return;
+                const result = toggleCompare(slug);
+                if (result.ok) toast.success("Removed from compare");
+              }}
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-neutral-200 bg-white px-4 text-xs font-semibold text-neutral-600 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+            >
+              Remove
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              if (!slug) return;
+              const result = toggleCompare(slug);
+              if (!result.ok) {
+                toast.info(result.reason || "Compare list is full");
+                return;
+              }
+              toast.success("Added to compare");
+            }}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-[#ed6507] hover:text-[#ed6507]"
+          >
+            <GitCompareArrows className="h-3.5 w-3.5 shrink-0" />
+            <span>Add to Compare</span>
+          </button>
+        )}
+      </div>
+
+      {/* TRUST BULLETS */}
+      <ul className="mt-5 grid grid-cols-1 gap-x-3 gap-y-2.5 border-t border-neutral-100 pt-4 text-[11px] leading-4 text-neutral-600 min-[380px]:grid-cols-2">
+        <li className="flex items-start gap-2">
+          <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#ed6507]" />
+          <span>Instant access after purchase</span>
+        </li>
+        <li className="flex items-start gap-2">
+          <FileType className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#ed6507]" />
+          <span className="break-words">
+            Delivered in {product.fileType.toUpperCase()}
+          </span>
+        </li>
+        <li className="flex items-start gap-2">
+          <HardDrive className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#ed6507]" />
+          <span className="break-words">
+            Size: {product.fileSize || "Cloud Link"}
+          </span>
+        </li>
+        <li className="flex items-start gap-2">
+          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#ed6507]" />
+          <span>Lifetime access in your dashboard</span>
+        </li>
+      </ul>
+    </div>
+  ) : null;
+
+  const sellerCard = product ? (
+    <Link
+      href={`/creators/${product.sellerId}`}
+      className="group flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-4 transition-colors hover:border-[#ed6507]"
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="relative block h-11 w-11 shrink-0 overflow-hidden rounded-full border border-neutral-200 bg-neutral-100">
+          <Image
+            src={product.sellerImage || defaultAvatar}
+            alt={product.sellerName}
+            fill
+            sizes="44px"
+            className="object-cover"
+          />
+        </span>
+
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-400">
+            Created by
+          </p>
+          <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm font-bold text-black">
+            <span className="truncate">
+              {product.sellerStoreName || product.sellerName}
+            </span>
+            {product.sellerVerified && (
+              <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#ed6507]" />
+            )}
+          </p>
+          <p className="truncate text-[11px] text-neutral-500">
+            {product.sellerStoreName ? `by ${product.sellerName} · ` : ""}
+            {product.sellerVerified ? "Verified creator" : "Creator"}
+          </p>
+        </div>
+      </div>
+
+      <ChevronRight className="h-4 w-4 shrink-0 text-neutral-400 transition-transform group-hover:translate-x-0.5 group-hover:text-[#ed6507]" />
+    </Link>
+  ) : null;
 
   /* =========================================
      PAGE UI
@@ -441,32 +781,35 @@ export default function ProductDetailPage() {
     <div className="flex min-h-screen w-full flex-col overflow-x-clip bg-white text-[#0a0a0a]">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-[1800px] min-w-0 flex-1 px-3 py-5 sm:px-5 sm:py-7 md:px-8 md:py-9 lg:px-12 lg:py-12 xl:px-16">
+      <main className="mx-auto w-full max-w-[1400px] min-w-0 flex-1 px-4 pb-16 pt-5 sm:px-6 sm:pt-7 lg:px-10 lg:pb-20 lg:pt-9">
         {/* =====================================
             BREADCRUMB
         ===================================== */}
 
         <nav
           aria-label="Breadcrumb"
-          className="mb-6 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-2 text-[11px] text-neutral-500 sm:mb-8 sm:gap-2 sm:text-xs"
+          className="mb-5 flex min-w-0 items-center gap-1.5 text-[11px] text-neutral-500 sm:mb-7 sm:text-xs"
         >
-          <Link href="/" className="shrink-0 hover:text-black">
+          <Link href="/" className="shrink-0 transition-colors hover:text-black">
             Home
           </Link>
 
           <ChevronRight className="h-3 w-3 shrink-0 text-neutral-300" />
 
-          <Link href="/products" className="shrink-0 hover:text-black">
+          <Link
+            href="/products"
+            className="shrink-0 transition-colors hover:text-black"
+          >
             Marketplace
           </Link>
 
           {product?.category && (
             <>
-              <ChevronRight className="h-3 w-3 shrink-0 text-neutral-300" />
+              <ChevronRight className="hidden h-3 w-3 shrink-0 text-neutral-300 sm:block" />
 
               <Link
                 href={`/products?category=${encodeURIComponent(product.category)}`}
-                className="max-w-[100px] truncate hover:text-black sm:max-w-none"
+                className="hidden max-w-[160px] truncate transition-colors hover:text-black sm:inline"
               >
                 {product.category}
               </Link>
@@ -485,21 +828,34 @@ export default function ProductDetailPage() {
         ===================================== */}
 
         {productQuery.isLoading ? (
-          <div className="grid gap-5 lg:grid-cols-12 lg:gap-10">
-            <div className="h-64 animate-pulse rounded-2xl bg-neutral-100 sm:h-96 lg:col-span-8 lg:h-[460px]" />
-            <div className="h-80 animate-pulse rounded-2xl bg-neutral-100 sm:h-96 lg:col-span-4 lg:h-[460px]" />
+          <div className="space-y-6">
+            <div className="space-y-3">
+              <div className="h-6 w-40 animate-pulse rounded-full bg-neutral-100" />
+              <div className="h-10 w-3/4 animate-pulse rounded-xl bg-neutral-100" />
+              <div className="h-4 w-2/3 animate-pulse rounded-lg bg-neutral-100" />
+            </div>
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,1.8fr)_minmax(18rem,0.82fr)] lg:gap-10">
+              <div className="space-y-6">
+                <div className="aspect-[4/3] w-full animate-pulse rounded-2xl bg-neutral-100 sm:aspect-[16/10]" />
+                <div className="h-44 animate-pulse rounded-2xl bg-neutral-100" />
+              </div>
+              <div className="hidden space-y-5 lg:block">
+                <div className="h-[420px] animate-pulse rounded-2xl bg-neutral-100" />
+                <div className="h-20 animate-pulse rounded-2xl bg-neutral-100" />
+              </div>
+            </div>
           </div>
         ) : productQuery.isError || !product ? (
           /* =====================================
-              NOT FOUND
+             NOT FOUND
           ===================================== */
 
           <div className="rounded-2xl border border-neutral-200 bg-white px-4 py-16 text-center sm:px-6 sm:py-20">
-            <Package className="mx-auto mb-3 h-10 w-10 text-neutral-300" />
+            <span className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-400">
+              <Package className="h-7 w-7" />
+            </span>
 
-            <h1 className="text-xl font-bold text-black">
-              Asset Not Found
-            </h1>
+            <h1 className="text-xl font-bold text-black">Asset Not Found</h1>
 
             <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-neutral-500 sm:text-sm">
               This digital asset is unavailable or pending review.
@@ -514,694 +870,459 @@ export default function ProductDetailPage() {
             </Link>
           </div>
         ) : (
-          <div className="space-y-10 sm:space-y-14 lg:space-y-16">
+          <div className="space-y-7 sm:space-y-9">
             {/* =====================================
-                1. PRODUCT DETAILS
-            ===================================== */}
-
-            <section className="min-w-0 space-y-7 sm:space-y-9 lg:space-y-10">
-              {/* PRODUCT HEADER */}
-
-              <MotionReveal y={14}>
-                <div className="mb-4 flex min-w-0 flex-col gap-3 sm:mb-5 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span className="max-w-full rounded-full border border-neutral-200 bg-[#f7f7f8] px-3 py-1 text-[10px] font-semibold text-neutral-800 sm:text-[11px]">
-                      {product.category}
-                    </span>
-
-                    <span className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 font-mono text-[10px] font-semibold uppercase text-neutral-600 sm:text-[11px]">
-                      {product.fileType}
-                    </span>
-                  </div>
-
-                  <div className="flex min-w-0 items-center gap-1.5 text-xs text-neutral-500">
-                    <span className="min-w-0 truncate font-mono">
-                      {product.slug}
-                    </span>
-
-                    <CopyButton
-                      value={product.slug}
-                      label="Slug copied"
-                    />
-                  </div>
-                </div>
-
-                <h1 className="break-words text-[clamp(1.65rem,5vw,2.5rem)] font-semibold leading-tight tracking-[-0.03em] text-black [overflow-wrap:anywhere]">
-                  {product.name}
-                </h1>
-
-                <p className="mt-3 max-w-3xl break-words text-xs leading-6 text-neutral-600 sm:text-sm sm:leading-relaxed md:text-base">
-                  {product.shortDescription}
-                </p>
-              </MotionReveal>
-
-              {/* PRODUCT IMAGE */}
-
-              <MotionReveal delay={0.06} y={16}>
-                <div className="overflow-hidden rounded-xl border border-neutral-200 bg-[#f7f7f8] sm:rounded-2xl">
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-white sm:aspect-[16/9]">
-                    {mainImage ? (
-                      <Image
-                        src={mainImage}
-                        alt={product.name}
-                        fill
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 80vw"
-                        className="object-cover"
-                        priority
-                        onError={() =>
-                          setFailedImages((current) =>
-                            current.includes(mainImage)
-                              ? current
-                              : [...current, mainImage]
-                          )
-                        }
-                      />
-                    ) : (
-                      <div
-                        role="img"
-                        aria-label={`${product.name} preview unavailable`}
-                        className="relative h-full w-full overflow-hidden bg-gradient-to-br from-white via-neutral-100 to-neutral-200"
-                      >
-                        <div
-                          aria-hidden="true"
-                          className="absolute inset-0 bg-[linear-gradient(120deg,transparent_25%,rgba(255,255,255,0.85)_48%,transparent_70%)]"
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* THUMBNAILS */}
-
-                {availableGallery.length > 1 && (
-                  <div className="mt-3 flex max-w-full gap-2 overflow-x-auto pb-2">
-                    {availableGallery.map((img, i) => (
-                      <button
-                        key={`${img}-${i}`}
-                        type="button"
-                        aria-label={`View preview image ${i + 1}`}
-                        aria-pressed={mainImage === img}
-                        onClick={() => setActiveImage(img)}
-                        className={cn(
-                          "relative h-14 w-20 shrink-0 overflow-hidden rounded-lg border transition-all sm:h-16 sm:w-24",
-                          mainImage === img
-                            ? "border-[#ed6507] ring-2 ring-[#ed6507]/25"
-                            : "border-neutral-200 opacity-75 hover:opacity-100"
-                        )}
-                      >
-                        <Image
-                          src={img}
-                          alt=""
-                          fill
-                          sizes="96px"
-                          className="object-cover"
-                          onError={() =>
-                            setFailedImages((current) =>
-                              current.includes(img)
-                                ? current
-                                : [...current, img]
-                            )
-                          }
-                        />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </MotionReveal>
-
-              {/* OVERVIEW */}
-
-              <MotionReveal delay={0.1}>
-                <div className="space-y-5 border-t border-neutral-200 pt-6 sm:pt-8">
-                  <h2 className="text-lg font-bold tracking-tight text-black sm:text-xl">
-                    Overview
-                  </h2>
-
-                  <p className="whitespace-pre-line break-words text-xs leading-7 text-neutral-700 sm:text-sm sm:leading-8 [overflow-wrap:anywhere]">
-                    {product.fullDescription || product.shortDescription}
-                  </p>
-
-                  {product.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pt-2">
-                      {product.tags.map((tag) => (
-                        <Link
-                          key={tag}
-                          href={`/products?search=${encodeURIComponent(tag)}`}
-                          className="max-w-full break-all rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-600 transition-colors hover:border-[#ed6507] hover:text-[#ed6507] sm:text-xs"
-                        >
-                          #{tag}
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </MotionReveal>
-
-              {/* SPECIFICATIONS */}
-
-              <MotionReveal delay={0.12}>
-                <div className="border-t border-neutral-200 pt-6 sm:pt-8">
-                  <h2 className="mb-4 text-lg font-bold tracking-tight text-black sm:text-xl">
-                    Specifications
-                  </h2>
-
-                  <div className="divide-y divide-neutral-200 overflow-hidden rounded-xl border border-neutral-200 bg-white text-xs sm:rounded-2xl sm:text-sm">
-                    {[
-                      {
-                        label: "Category",
-                        value: product.category,
-                      },
-                      {
-                        label: "Format",
-                        value: product.fileType.toUpperCase(),
-                      },
-                      {
-                        label: "Package Size",
-                        value: product.fileSize || "Cloud Link",
-                      },
-                      {
-                        label: "Total Sales",
-                        value: product.totalSales.toLocaleString(),
-                      },
-                      {
-                        label: "License",
-                        value: "Standard Commercial Use",
-                      },
-                    ].map((item) => (
-                      <div
-                        key={item.label}
-                        className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-3 py-3.5 sm:px-5"
-                      >
-                        <span className="shrink-0 text-neutral-500">
-                          {item.label}
-                        </span>
-
-                        <span className="max-w-[65%] break-words text-right font-semibold text-black">
-                          {item.value}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </MotionReveal>
-            </section>
-
-            {/* =====================================
-                2. PURCHASE SECTION
-            ===================================== */}
-
-            <MotionReveal y={14}>
-              <section className="w-full min-w-0 border-t border-neutral-200 pt-7 sm:pt-9">
-                <div className="mx-auto w-full max-w-3xl">
-                  <div className="mb-5">
-                    <h2 className="text-xl font-bold tracking-tight text-black sm:text-2xl">
-                      Purchase This Asset
-                    </h2>
-
-                    <p className="mt-1 text-xs leading-6 text-neutral-500 sm:text-sm">
-                      Get instant access to this digital product.
-                    </p>
-                  </div>
-
-                  {/* PURCHASE CARD */}
-
-                  <div className="space-y-5 rounded-xl border border-neutral-200 bg-white p-4 sm:space-y-6 sm:rounded-2xl sm:p-6 md:p-8">
-                    {/* PRICE + RATING */}
-
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex min-w-0 flex-wrap items-baseline gap-2">
-                        {product.price === 0 ? (
-                          <span className="text-2xl font-bold tracking-tight text-emerald-700 sm:text-3xl">
-                            Free
-                          </span>
-                        ) : (
-                          <span className="text-2xl font-bold tracking-tight text-black sm:text-3xl">
-                            ${product.price.toFixed(2)}
-                          </span>
-                        )}
-
-                        {hasDiscount && (
-                          <span className="text-xs text-neutral-400 line-through sm:text-sm">
-                            ${product.regularPrice.toFixed(2)}
-                          </span>
-                        )}
-                      </div>
-
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#f7f7f8] px-2.5 py-1 text-xs font-semibold text-black">
-                        <Star className="h-3.5 w-3.5 fill-[#ed6507] text-[#ed6507]" />
-
-                        {product.rating > 0
-                          ? product.rating.toFixed(1)
-                          : "New"}
-                      </span>
-                    </div>
-
-                    {/* OWNERSHIP NOTICE */}
-
-                    {access?.owned && (
-                      <div className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-5 text-emerald-800">
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-
-                        <span>
-                          You already own this asset
-                          {access.entitlement?.source === "free"
-                            ? " (claimed for free)"
-                            : ""}
-                          . Download it instantly below.
-                        </span>
-                      </div>
-                    )}
-
-                    {!access?.owned &&
-                      (product.price === 0 || access?.isFree) && (
-                        <div className="flex items-start gap-2 rounded-xl border border-neutral-200 bg-[#f7f7f8] p-3 text-xs leading-5 text-neutral-700">
-                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#ed6507]" />
-
-                          <span>
-                            Free asset — no payment required. Sign in as a
-                            buyer to unlock the download link instantly.
-                          </span>
-                        </div>
-                      )}
-
-                    {/* ACTION BUTTONS */}
-
-                    <div className="space-y-2.5">
-                      {/* OWNED */}
-
-                      {access?.owned && access.entitlement ? (
-                        <button
-                          type="button"
-                          disabled={
-                            downloadMutation.isPending ||
-                            !access.entitlement.hasFile
-                          }
-                          onClick={() =>
-                            access.entitlement &&
-                            downloadMutation.mutate({
-                              orderId: access.entitlement.orderId,
-                              productId: product.id,
-                            })
-                          }
-                          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#ed6507] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#d95804] disabled:opacity-60 sm:text-sm"
-                        >
-                          {downloadMutation.isPending ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <Download className="h-4 w-4" />
-                          )}
-
-                          <span className="text-center">
-                            {downloadMutation.isPending
-                              ? "Preparing download…"
-                              : access.entitlement.source === "free"
-                                ? "Download Free Asset"
-                                : "Download Your Purchase"}
-                          </span>
-                        </button>
-                      ) : access?.isOwner ? (
-                        /* OWNER */
-
-                        <Link
-                          href="/dashboard/seller/products"
-                          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#0a0a0a] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#ed6507] sm:text-sm"
-                        >
-                          <span>Manage in Seller Dashboard</span>
-                          <ArrowRight className="h-4 w-4 shrink-0" />
-                        </Link>
-                      ) : access?.isAdmin ? (
-                        /* ADMIN */
-
-                        <Link
-                          href="/dashboard/admin/products"
-                          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#0a0a0a] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#ed6507] sm:text-sm"
-                        >
-                          <span>Manage in Admin Dashboard</span>
-                          <ArrowRight className="h-4 w-4 shrink-0" />
-                        </Link>
-                      ) : product.price === 0 || access?.isFree ? (
-                        /* FREE PRODUCT */
-
-                        <button
-                          type="button"
-                          disabled={
-                            buyNowMutation.isPending ||
-                            downloadMutation.isPending
-                          }
-                          onClick={() =>
-                            requireBuyerAction(() =>
-                              buyNowMutation.mutate()
-                            )
-                          }
-                          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#ed6507] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#d95804] disabled:opacity-60 sm:text-sm"
-                        >
-                          {buyNowMutation.isPending ||
-                          downloadMutation.isPending ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <Download className="h-4 w-4" />
-                          )}
-
-                          <span className="text-center">
-                            {buyNowMutation.isPending ||
-                            downloadMutation.isPending
-                              ? "Unlocking download…"
-                              : "Get Free Download"}
-                          </span>
-                        </button>
-                      ) : (
-                        /* PAID PRODUCT */
-
-                        <button
-                          type="button"
-                          disabled={buyNowMutation.isPending}
-                          onClick={() =>
-                            requireBuyerAction(() =>
-                              buyNowMutation.mutate()
-                            )
-                          }
-                          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#ed6507] px-4 py-3 text-xs font-semibold text-white transition-colors hover:bg-[#d95804] disabled:opacity-60 sm:text-sm"
-                        >
-                          {buyNowMutation.isPending ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <>
-                              <span>Proceed to Payment</span>
-                              <ArrowRight className="h-4 w-4 shrink-0" />
-                            </>
-                          )}
-                        </button>
-                      )}
-
-                      {/* DOWNLOADS / CART / WISHLIST */}
-
-                      {access?.owned ? (
-                        <Link
-                          href="/dashboard/buyer/downloads"
-                          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          <span>Open My Downloads</span>
-                        </Link>
-                      ) : (
-                        <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
-                          <button
-                            type="button"
-                            disabled={cartMutation.isPending}
-                            onClick={() =>
-                              requireBuyerAction(() =>
-                                cartMutation.mutate()
-                              )
-                            }
-                            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black"
-                          >
-                            {cartMutation.isPending ? (
-                              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-                            ) : (
-                              <ShoppingCart className="h-3.5 w-3.5 shrink-0" />
-                            )}
-
-                            <span>Add to Cart</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={wishlistMutation.isPending}
-                            onClick={() => {
-                              if (!isAuthenticated) {
-                                router.push(
-                                  `/login?redirect=${encodeURIComponent(`/products/${slug}`)}`
-                                );
-
-                                return;
-                              }
-
-                              wishlistMutation.mutate();
-                            }}
-                            className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-black"
-                          >
-                            {wishlistMutation.isPending ? (
-                              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
-                            ) : (
-                              <Bookmark className="h-3.5 w-3.5 shrink-0" />
-                            )}
-
-                            <span>Save to Wishlist</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* TRUST BULLETS */}
-
-                    <ul className="space-y-3 border-t border-neutral-100 pt-5 text-[11px] leading-5 text-neutral-600 sm:text-xs">
-                      <li className="flex items-start gap-2">
-                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#ed6507]" />
-                        <span>
-                          Verified quality checked by DigiMart
-                        </span>
-                      </li>
-
-                      <li className="flex items-start gap-2">
-                        <FileType className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#ed6507]" />
-                        <span className="break-words">
-                          Delivered in {product.fileType.toUpperCase()} format
-                        </span>
-                      </li>
-
-                      <li className="flex items-start gap-2">
-                        <HardDrive className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#ed6507]" />
-                        <span className="break-words">
-                          Package size: {product.fileSize || "Cloud Link"}
-                        </span>
-                      </li>
-
-                      <li className="flex items-start gap-2">
-                        <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#ed6507]" />
-                        <span>
-                          Lifetime access inside your dashboard
-                        </span>
-                      </li>
-                    </ul>
-                  </div>
-                </div>
-              </section>
-            </MotionReveal>
-
-            {/* =====================================
-                3. SELLER + SHARE SECTION
+                PRODUCT HEADER
             ===================================== */}
 
             <MotionReveal y={12}>
-              <section className="min-w-0 border-t border-neutral-200 pt-7 sm:pt-9">
-                <div className="mb-5">
-                  <h2 className="text-xl font-bold tracking-tight text-black sm:text-2xl">
-                    Seller & Share
-                  </h2>
-
-                  <p className="mt-1 text-xs text-neutral-500 sm:text-sm">
-                    Discover the creator or share this digital asset.
-                  </p>
-                </div>
-
-                <div className="grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-2">
-                  {/* SELLER PROFILE */}
-
+              <header className="min-w-0">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <Link
-                    href={`/creators/${product.sellerId}`}
-                    className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-white p-4 transition-colors hover:border-[#ed6507] sm:rounded-2xl sm:p-5"
+                    href={`/products?category=${encodeURIComponent(product.category)}`}
+                    className="max-w-full truncate rounded-full bg-[#ed6507]/10 px-3 py-1 text-[11px] font-semibold text-[#ed6507] transition-colors hover:bg-[#ed6507]/15"
                   >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border border-neutral-200">
-                        <Image
-                          src={product.sellerImage || defaultAvatar}
-                          alt={product.sellerName}
-                          fill
-                          sizes="44px"
-                          className="object-cover"
-                        />
-                      </div>
-
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-black">
-                          {product.sellerName}
-                        </p>
-
-                        <p className="mt-1 flex items-center gap-1 text-[11px] text-neutral-500">
-                          <CheckCircle2 className="h-3 w-3 shrink-0 text-[#ed6507]" />
-                          Verified Creator
-                        </p>
-                      </div>
-                    </div>
-
-                    <ChevronRight className="h-4 w-4 shrink-0 text-neutral-400" />
+                    {product.category}
                   </Link>
 
-                  {/* SHARE PANEL */}
+                  <span className="rounded-full border border-neutral-200 bg-white px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-neutral-600">
+                    {product.fileType}
+                  </span>
 
-                  <div className="min-w-0 w-full">
-                    <SharePanel
-                      path={`/products/${product.slug}`}
-                      title={product.name}
-                      description={product.shortDescription}
-                      qrFileName={`digimart-${product.slug}-qr`}
-                      heading="Share Product & QR Code"
-                    />
-                  </div>
+                  {product.latestUpdateAt && (
+                    <span className="inline-flex items-center gap-1 text-[11px] text-neutral-500">
+                      <Megaphone className="h-3 w-3 text-[#ed6507]" />
+                      Updated {formatShortDate(product.latestUpdateAt)}
+                    </span>
+                  )}
                 </div>
-              </section>
+
+                <h1 className="mt-3 break-words text-[clamp(1.65rem,5vw,2.65rem)] font-extrabold leading-[1.12] tracking-[-0.03em] text-black [overflow-wrap:anywhere]">
+                  {product.name}
+                </h1>
+
+                <p className="mt-3 max-w-3xl break-words text-sm leading-7 text-neutral-600 sm:text-base sm:leading-7">
+                  {product.shortDescription}
+                </p>
+
+                {/* QUICK STATS */}
+                <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-neutral-100 py-3 text-xs text-neutral-600">
+                  <a
+                    href="#reviews"
+                    className="inline-flex items-center gap-1.5 transition-colors hover:text-black"
+                  >
+                    <Star className="h-3.5 w-3.5 fill-[#ed6507] text-[#ed6507]" />
+                    <span className="font-bold text-black">
+                      {product.rating > 0 ? product.rating.toFixed(1) : "New"}
+                    </span>
+                    <span className="text-neutral-500">
+                      ({product.reviewCount} review
+                      {product.reviewCount === 1 ? "" : "s"})
+                    </span>
+                  </a>
+
+                  <span className="inline-flex items-center gap-1.5">
+                    <Download className="h-3.5 w-3.5 text-neutral-400" />
+                    <span className="font-semibold text-black">
+                      {product.totalSales.toLocaleString()}
+                    </span>
+                    <span>sales</span>
+                  </span>
+
+                  <span className="inline-flex items-center gap-1.5">
+                    <HardDrive className="h-3.5 w-3.5 text-neutral-400" />
+                    <span>{product.fileSize || "Cloud Link"}</span>
+                  </span>
+
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-neutral-500">
+                    <FileType className="h-3.5 w-3.5 text-neutral-400" />
+                    {product.fileType.toUpperCase()}
+                  </span>
+                </div>
+              </header>
             </MotionReveal>
 
             {/* =====================================
-                4. CUSTOMER REVIEWS
+                MAIN GRID
+                Desktop: content (8) + sticky sidebar (4)
+                Mobile:  single column flow with share panel at the bottom
             ===================================== */}
 
-            <MotionReveal>
-              <section className="space-y-5 border-t border-neutral-200 pt-7 sm:space-y-6 sm:pt-10">
-                {/* REVIEW HEADER */}
-
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <h2 className="text-lg font-bold tracking-tight text-black sm:text-xl">
-                      Customer Reviews
-                    </h2>
-
-                    <p className="mt-1 text-[11px] text-neutral-500 sm:text-xs">
-                      Feedback from verified DigiMart buyers
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 text-sm font-bold text-black">
-                    <Star className="h-4 w-4 fill-[#ed6507] text-[#ed6507]" />
-
-                    <span>
-                      {reviewsQuery.data?.summary.average?.toFixed(1) ||
-                        "0.0"}{" "}
-                      ({reviewsQuery.data?.summary.count || 0})
-                    </span>
-                  </div>
-                </div>
-
-                {/* REVIEW FORM */}
-
-                {isAuthenticated && role === "buyer" && (
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      submitReviewMutation.mutate();
-                    }}
-                    className="space-y-4 rounded-xl border border-neutral-200 bg-[#f7f7f8] p-3.5 sm:rounded-2xl sm:p-5"
-                  >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <span className="text-xs font-bold text-black">
-                        Write a review (available after verified purchase)
-                      </span>
-
-                      <div
-                        className="flex items-center gap-1"
-                        aria-label={`Rating: ${reviewRating} out of 5`}
-                      >
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <button
-                            key={star}
-                            type="button"
-                            aria-label={`Rate ${star} stars`}
-                            aria-pressed={reviewRating === star}
-                            onClick={() => setReviewRating(star)}
-                            className={cn(
-                              "flex h-9 w-9 items-center justify-center rounded-lg transition",
-                              reviewRating >= star
-                                ? "text-[#ed6507]"
-                                : "text-neutral-300"
-                            )}
-                          >
-                            <Star className="h-4 w-4 fill-current" />
-                          </button>
-                        ))}
+            <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.8fr)_minmax(18rem,0.82fr)] lg:gap-10">
+              {/* LEFT / MAIN CONTENT */}
+              <div className="min-w-0 space-y-8 sm:space-y-10">
+                {/* GALLERY */}
+                <MotionReveal y={14}>
+                  <div className="min-w-0">
+                    <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100">
+                      <div className="relative aspect-[4/3] w-full overflow-hidden sm:aspect-[16/10]">
+                        {mainImage ? (
+                          <Image
+                            src={mainImage}
+                            alt={product.name}
+                            fill
+                            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 62vw"
+                            className="object-cover"
+                            priority
+                            onError={() =>
+                              setFailedImages((current) =>
+                                current.includes(mainImage)
+                                  ? current
+                                  : [...current, mainImage]
+                              )
+                            }
+                          />
+                        ) : (
+                          <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-neutral-400">
+                            <Package className="h-10 w-10" />
+                            <span className="text-xs font-medium">
+                              Preview coming soon
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
-                    <Textarea
-                      rows={3}
-                      required
-                      value={reviewComment}
-                      onChange={(e) => setReviewComment(e.target.value)}
-                      placeholder="Share your honest experience with this asset..."
-                      className="min-h-24 w-full resize-y rounded-xl border-neutral-200 bg-white text-xs sm:text-sm"
-                    />
+                    {availableGallery.length > 1 && (
+                      <div className="mt-3 flex max-w-full gap-2.5 overflow-x-auto pb-1.5">
+                        {availableGallery.map((img, i) => (
+                          <button
+                            key={`${img}-${i}`}
+                            type="button"
+                            aria-label={`View preview image ${i + 1}`}
+                            aria-pressed={mainImage === img}
+                            onClick={() => setActiveImage(img)}
+                            className={cn(
+                              "relative h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 bg-neutral-100 transition-all sm:h-20 sm:w-28",
+                              mainImage === img
+                                ? "border-[#ed6507] ring-2 ring-[#ed6507]/20"
+                                : "border-transparent opacity-70 hover:opacity-100"
+                            )}
+                          >
+                            <Image
+                              src={img}
+                              alt=""
+                              fill
+                              sizes="112px"
+                              className="object-cover"
+                              onError={() =>
+                                setFailedImages((current) =>
+                                  current.includes(img)
+                                    ? current
+                                    : [...current, img]
+                                )
+                              }
+                            />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </MotionReveal>
 
-                    <button
-                      type="submit"
-                      disabled={
-                        submitReviewMutation.isPending ||
-                        reviewComment.trim().length < 3
-                      }
-                      className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-[#0a0a0a] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#ed6507] disabled:opacity-50 sm:w-auto"
-                    >
-                      {submitReviewMutation.isPending
-                        ? "Submitting..."
-                        : "Submit Review"}
-                    </button>
-                  </form>
+                {/* MOBILE PURCHASE CARD */}
+                <div className="lg:hidden">{purchaseCard}</div>
+
+                {/* OVERVIEW */}
+                <MotionReveal delay={0.04}>
+                  <section className="min-w-0">
+                    <h2 className="text-lg font-bold tracking-tight text-black sm:text-xl">
+                      Overview
+                    </h2>
+
+                    <div className="mt-4 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
+                      <p className="whitespace-pre-line break-words text-sm leading-7 text-neutral-700 [overflow-wrap:anywhere] sm:leading-8">
+                        {product.fullDescription || product.shortDescription}
+                      </p>
+
+                      {product.tags.length > 0 && (
+                        <div className="mt-5 flex flex-wrap gap-2 border-t border-neutral-100 pt-4">
+                          {product.tags.map((tag) => (
+                            <Link
+                              key={tag}
+                              href={`/products?search=${encodeURIComponent(tag)}`}
+                              className="max-w-full break-all rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-[11px] font-medium text-neutral-600 transition-colors hover:border-[#ed6507] hover:text-[#ed6507] sm:text-xs"
+                            >
+                              #{tag}
+                            </Link>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </section>
+                </MotionReveal>
+
+                {/* SPECIFICATIONS */}
+                <MotionReveal delay={0.06}>
+                  <section>
+                    <h2 className="text-lg font-bold tracking-tight text-black sm:text-xl">
+                      Specifications
+                    </h2>
+
+                    <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+                      {[
+                        { label: "Category", value: product.category },
+                        {
+                          label: "Format",
+                          value: product.fileType.toUpperCase(),
+                        },
+                        {
+                          label: "Package Size",
+                          value: product.fileSize || "Cloud Link",
+                        },
+                        {
+                          label: "Total Sales",
+                          value: product.totalSales.toLocaleString(),
+                        },
+                        {
+                          label: "License",
+                          value: "Standard Commercial Use",
+                        },
+                      ].map((item) => (
+                        <div
+                          key={item.label}
+                          className="rounded-xl border border-neutral-200 bg-white p-3.5"
+                        >
+                          <dt className="text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-400">
+                            {item.label}
+                          </dt>
+                          <dd className="mt-1.5 break-words text-xs font-bold leading-5 text-black sm:text-sm">
+                            {item.value}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </section>
+                </MotionReveal>
+
+                {/* PRODUCT UPDATES */}
+                {product.updates && product.updates.length > 0 && (
+                  <MotionReveal delay={0.08} y={12}>
+                    <section id="updates" className="scroll-mt-24 space-y-5">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                          <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-black sm:text-xl">
+                            <Megaphone className="h-5 w-5 text-[#ed6507]" />
+                            Product Updates
+                          </h2>
+                          <p className="mt-1 text-xs leading-5 text-neutral-500">
+                            Release notes from the creator. Paid buyers are
+                            notified whenever a new update is published.
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-[11px] font-semibold text-neutral-500">
+                          {product.updates.length} update
+                          {product.updates.length === 1 ? "" : "s"}
+                        </span>
+                      </div>
+
+                      <ol className="relative space-y-4 border-l border-neutral-200 pl-5">
+                        {product.updates.map((update, index) => (
+                          <li
+                            key={update.id || `${update.createdAt || "update"}-${index}`}
+                            className="relative"
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="absolute -left-[1.6rem] top-5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#ed6507] ring-1 ring-[#ed6507]"
+                            />
+                            <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-black">
+                                  <span>{update.title}</span>
+                                  {update.version && (
+                                    <span className="rounded-full bg-[#ed6507]/10 px-2 py-0.5 text-[10px] font-bold text-[#ed6507]">
+                                      v{update.version}
+                                    </span>
+                                  )}
+                                </p>
+                                {update.createdAt && (
+                                  <span className="text-[11px] text-neutral-400">
+                                    {formatShortDate(update.createdAt)}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-2 whitespace-pre-line break-words text-xs leading-relaxed text-neutral-600 [overflow-wrap:anywhere] sm:text-[13px]">
+                                {update.message}
+                              </p>
+                            </div>
+                          </li>
+                        ))}
+                      </ol>
+                    </section>
+                  </MotionReveal>
                 )}
 
-                {/* EMPTY REVIEWS */}
+                {/* MOBILE SELLER CARD */}
+                <div className="lg:hidden">{sellerCard}</div>
 
-                {(reviewsQuery.data?.reviews || []).length === 0 ? (
-                  <div className="rounded-xl border border-neutral-200 bg-white px-4 py-10 text-center text-xs text-neutral-500 sm:rounded-2xl">
-                    No reviews yet for this product.
-                  </div>
-                ) : (
-                  /* REVIEW GRID */
+                {/* CUSTOMER REVIEWS */}
+                <MotionReveal>
+                  <section id="reviews" className="scroll-mt-24 space-y-5">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                      <div>
+                        <h2 className="text-lg font-bold tracking-tight text-black sm:text-xl">
+                          Customer Reviews
+                        </h2>
+                        <p className="mt-1 text-xs text-neutral-500">
+                          Feedback from verified DigiMart buyers
+                        </p>
+                      </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-                    {reviewsQuery.data?.reviews.map((r) => (
-                      <div
-                        key={r.id}
-                        className="min-w-0 space-y-3 rounded-xl border border-neutral-200 bg-white p-4 sm:rounded-2xl sm:p-5"
+                      <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-sm font-bold text-black">
+                        <Star className="h-4 w-4 fill-[#ed6507] text-[#ed6507]" />
+                        <span>
+                          {reviewsQuery.data?.summary.average?.toFixed(1) ||
+                            "0.0"}
+                        </span>
+                        <span className="font-medium text-neutral-400">
+                          ({reviewsQuery.data?.summary.count || 0})
+                        </span>
+                      </div>
+                    </div>
+
+                    {isAuthenticated && role === "buyer" && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          submitReviewMutation.mutate();
+                        }}
+                        className="space-y-4 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-4 sm:p-5"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-1 text-[#ed6507]">
-                            {Array.from({
-                              length: Math.max(0, Math.min(5, r.rating)),
-                            }).map((_, idx) => (
-                              <Star
-                                key={idx}
-                                className="h-3.5 w-3.5 fill-current"
-                              />
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                          <span className="text-xs font-bold text-black">
+                            Write a review (available after verified purchase)
+                          </span>
+
+                          <div
+                            className="flex items-center gap-0.5"
+                            aria-label={`Rating: ${reviewRating} out of 5`}
+                          >
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <button
+                                key={star}
+                                type="button"
+                                aria-label={`Rate ${star} stars`}
+                                aria-pressed={reviewRating === star}
+                                onClick={() => setReviewRating(star)}
+                                className={cn(
+                                  "flex h-9 w-9 items-center justify-center rounded-lg transition",
+                                  reviewRating >= star
+                                    ? "text-[#ed6507]"
+                                    : "text-neutral-300 hover:text-[#ed6507]/60"
+                                )}
+                              >
+                                <Star className="h-4 w-4 fill-current" />
+                              </button>
                             ))}
                           </div>
-
-                          <span className="text-[10px] text-neutral-400 sm:text-[11px]">
-                            {new Date(r.createdAt).toLocaleDateString()}
-                          </span>
                         </div>
 
-                        <p className="break-words text-xs leading-6 text-neutral-700 [overflow-wrap:anywhere]">
-                          {r.comment}
-                        </p>
+                        <Textarea
+                          rows={3}
+                          required
+                          value={reviewComment}
+                          onChange={(e) => setReviewComment(e.target.value)}
+                          placeholder="Share your honest experience with this asset..."
+                          className="min-h-24 w-full resize-y rounded-xl border-neutral-200 bg-white text-xs sm:text-sm"
+                        />
 
-                        <div className="flex min-w-0 items-center gap-2 border-t border-neutral-100 pt-3">
-                          <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-neutral-200">
-                            <Image
-                              src={r.buyerImage || defaultAvatar}
-                              alt={r.buyerName}
-                              fill
-                              sizes="28px"
-                              className="object-cover"
-                            />
-                          </div>
+                        <button
+                          type="submit"
+                          disabled={
+                            submitReviewMutation.isPending ||
+                            reviewComment.trim().length < 3
+                          }
+                          className="inline-flex min-h-10 w-full items-center justify-center rounded-full bg-[#0a0a0a] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#ed6507] disabled:opacity-50 sm:w-auto"
+                        >
+                          {submitReviewMutation.isPending
+                            ? "Submitting..."
+                            : "Submit Review"}
+                        </button>
+                      </form>
+                    )}
 
-                          <span className="min-w-0 truncate text-xs font-semibold text-black">
-                            {r.buyerName}
-                          </span>
-                        </div>
+                    {(reviewsQuery.data?.reviews || []).length === 0 ? (
+                      <div className="rounded-2xl border border-dashed border-neutral-200 bg-white px-4 py-10 text-center text-xs text-neutral-500">
+                        No reviews yet for this product.
                       </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </MotionReveal>
+                    ) : (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        {reviewsQuery.data?.reviews.map((r) => (
+                          <div
+                            key={r.id}
+                            className="min-w-0 space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-0.5 text-[#ed6507]">
+                                {Array.from({
+                                  length: Math.max(0, Math.min(5, r.rating)),
+                                }).map((_, idx) => (
+                                  <Star
+                                    key={idx}
+                                    className="h-3.5 w-3.5 fill-current"
+                                  />
+                                ))}
+                              </div>
+
+                              <span className="text-[10px] text-neutral-400 sm:text-[11px]">
+                                {formatShortDate(r.createdAt)}
+                              </span>
+                            </div>
+
+                            <p className="break-words text-xs leading-6 text-neutral-700 [overflow-wrap:anywhere]">
+                              {r.comment}
+                            </p>
+
+                            <div className="flex min-w-0 items-center gap-2 border-t border-neutral-100 pt-3">
+                              <span className="relative block h-7 w-7 shrink-0 overflow-hidden rounded-full border border-neutral-200 bg-neutral-100">
+                                <Image
+                                  src={r.buyerImage || defaultAvatar}
+                                  alt={r.buyerName}
+                                  fill
+                                  sizes="28px"
+                                  className="object-cover"
+                                />
+                              </span>
+
+                              <span className="min-w-0 truncate text-xs font-semibold text-black">
+                                {r.buyerName}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </MotionReveal>
+
+                {/* MOBILE SHARE PANEL — bottom of the page, never sticky */}
+                <div className="lg:hidden">
+                  <SharePanel
+                    path={`/products/${product.slug}`}
+                    title={product.name}
+                    description={product.shortDescription}
+                    qrFileName={`digimart-${product.slug}-qr`}
+                    heading="Share Product & QR Code"
+                  />
+                </div>
+              </div>
+
+              {/* DESKTOP STICKY SIDEBAR */}
+              <aside className="hidden min-w-0 lg:block">
+                <div className="sticky top-24 space-y-5 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-1 lg:pr-1 [scrollbar-width:thin]">
+                  {purchaseCard}
+                  {sellerCard}
+                  <SharePanel
+                    path={`/products/${product.slug}`}
+                    title={product.name}
+                    description={product.shortDescription}
+                    qrFileName={`digimart-${product.slug}-qr`}
+                    heading="Share Product & QR Code"
+                  />
+                </div>
+              </aside>
+            </div>
           </div>
         )}
       </main>

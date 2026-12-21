@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import QRCode from "qrcode";
-import { Download, Mail, QrCode, Share2 } from "lucide-react";
+import { Download, Link2, Mail, QrCode, Share2 } from "lucide-react";
 import {
   FaFacebookF,
   FaLinkedinIn,
@@ -20,6 +20,7 @@ interface SharePanelProps {
   description?: string;
   qrFileName?: string;
   heading?: string;
+  className?: string;
 }
 
 const emptySubscribe = () => () => {};
@@ -30,6 +31,7 @@ export function SharePanel({
   description = "",
   qrFileName = "digimart-qr",
   heading = "Share & QR Code",
+  className = "",
 }: SharePanelProps) {
   const origin = useSyncExternalStore(
     emptySubscribe,
@@ -131,16 +133,26 @@ export function SharePanel({
   };
 
   return (
-    <div className="rounded-2xl border border-neutral-200 bg-white p-5 space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <QrCode className="h-4 w-4 text-[#ed6507]" />
-          <h3 className="text-sm font-bold text-black">{heading}</h3>
+    <section
+      aria-label={heading}
+      className={`rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5 ${className}`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#ed6507]/10 text-[#ed6507]">
+            <Share2 className="h-4 w-4" />
+          </span>
+          <div className="min-w-0">
+            <h3 className="truncate text-sm font-bold text-black">{heading}</h3>
+            <p className="truncate text-[11px] text-neutral-500">
+              Copy the link, share socially, or scan the QR
+            </p>
+          </div>
         </div>
         <button
           type="button"
           onClick={() => void handleNativeShare()}
-          className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1 text-[11px] font-semibold text-neutral-700 transition-colors hover:border-[#ed6507] hover:text-[#ed6507]"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 text-[11px] font-semibold text-neutral-700 transition-colors hover:border-[#ed6507] hover:text-[#ed6507]"
         >
           <Share2 className="h-3 w-3" />
           <span>Share</span>
@@ -148,15 +160,18 @@ export function SharePanel({
       </div>
 
       {/* Direct Copyable Link */}
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-[#fafafa] px-3 py-2 text-xs">
-        <span className="truncate font-mono text-[11px] text-neutral-600">
-          {fullUrl}
+      <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-neutral-50/70 py-2 pl-3 pr-2">
+        <span className="flex min-w-0 items-center gap-1.5 text-neutral-500">
+          <Link2 className="h-3.5 w-3.5 shrink-0" />
+          <span className="truncate font-mono text-[11px] text-neutral-600">
+            {fullUrl}
+          </span>
         </span>
         <CopyButton value={fullUrl} label="Share link copied" />
       </div>
 
       {/* Social Media Share Buttons */}
-      <div className="flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
         {socials.map((s) => {
           const Icon = s.icon;
           return (
@@ -176,8 +191,8 @@ export function SharePanel({
       </div>
 
       {/* Unique Scannable QR Code */}
-      <div className="flex items-center gap-4 rounded-xl border border-neutral-200 bg-[#f9f9fa] p-3.5">
-        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white">
+      <div className="mt-4 flex items-center gap-4 rounded-xl border border-neutral-200 bg-neutral-50/60 p-3">
+        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white p-1">
           {qrDataUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -189,22 +204,22 @@ export function SharePanel({
             <QrCode className="h-7 w-7 animate-pulse text-neutral-300" />
           )}
         </div>
-        <div className="min-w-0 flex-1 space-y-1.5">
+        <div className="min-w-0 flex-1">
           <p className="text-xs font-bold text-black">Unique QR Code</p>
-          <p className="text-[11px] leading-snug text-neutral-500">
+          <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-neutral-500">
             Scan to open this exact DigiMart URL on any mobile device.
           </p>
           <button
             type="button"
             disabled={!qrDataUrl}
             onClick={handleDownloadQr}
-            className="inline-flex items-center gap-1 rounded-full bg-[#0a0a0a] px-3 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-[#ed6507] disabled:opacity-40"
+            className="mt-2 inline-flex items-center gap-1 rounded-full bg-[#0a0a0a] px-3 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-[#ed6507] disabled:opacity-40"
           >
             <Download className="h-3 w-3" />
             <span>Download PNG</span>
           </button>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

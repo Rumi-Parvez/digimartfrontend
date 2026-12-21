@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
@@ -11,6 +11,7 @@ import {
   Save,
   Search,
   Trash2,
+  UploadCloud,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -18,6 +19,7 @@ import { api, ApiResponse, getErrorMessage } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { DeleteConfirmDialog } from "@/components/dashboard/delete-confirm-dialog";
+import { ThumbnailUpload, extensionsForFileType } from "@/components/dashboard/thumbnail-upload";
 import { CopyButton } from "@/components/shared/copy-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -46,6 +48,32 @@ const FALLBACK_FILE_TYPES = [
   "zip", "fig", "pdf", "psd", "ai", "sketch", "xd", "epub", "mp3", "mp4", "ttf", "otf", "other",
 ];
 
+interface UploadConfig {
+  provider: "supabase" | "legacy";
+  maxFileMb: number;
+  uploadTtlSeconds: number;
+  extensions: string[];
+  privateBucket: boolean;
+}
+
+interface UploadTicket {
+  uploadUrl: string;
+  method: string;
+  headers: Record<string, string>;
+  uploadToken: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+}
+
+interface VerifiedUpload {
+  fileId: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+  sizeLabel: string;
+}
+
 export default function AdminProductsPage() {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState("");
@@ -61,9 +89,12 @@ export default function AdminProductsPage() {
   const [newFileType, setNewFileType] = useState("zip");
   const [newPrice, setNewPrice] = useState("29");
   const [newThumbnail, setNewThumbnail] = useState("");
-  const [newDigitalUrl, setNewDigitalUrl] = useState("");
   const [newShortDesc, setNewShortDesc] = useState("");
   const [newFullDesc, setNewFullDesc] = useState("");
+  const [newFileSize, setNewFileSize] = useState("");
+  const [newTags, setNewTags] = useState("");
+  const [uploadedFile, setUploadedFile] = useState<VerifiedUpload | null>(null);
+  const uploadInputRef = useRef<HTMLInputElement | null>(null);
 
   const listQuery = useQuery({
     queryKey: ["admin", "products", status, search, page],
@@ -92,30 +123,120 @@ export default function AdminProductsPage() {
     },
   });
 
+  const uploadConfigQuery = useQuery({
+    queryKey: ["files", "upload-config"],
+    queryFn: async () => {
+      const res = await api.get<ApiResponse<UploadConfig>>("/files/upload-config");
+      return res.data.data;
+    },
+    staleTime: 5 * 60 * 1000,
+    retry: false,
+  });
+
+  const supabaseUploadEnabled = uploadConfigQuery.data?.provider === "supabase";
+  const allowedExtensions =
+    uploadConfigQuery.data?.extensions && uploadConfigQuery.data.extensions.length > 0
+      ? uploadConfigQuery.data.extensions
+      : ["zip", "pdf", "psd", "ai", "fig", "sketch", "epub", "mp3", "mp4", "ttf", "otf"];
+
+  const uploadMutation = useMutation({
+    mutationFn: async (file: File) => {
+      const config = uploadConfigQuery.data;
+      if (!config || config.provider !== "supabase") {
+        throw new Error("Private file storage is not configured on the server.");
+      }
+      if (file.size <= 0) throw new Error("The selected file is empty.");
+      if (file.size > config.maxFileMb * 1024 * 1024) {
+        throw new Error(`File is too large. Maximum allowed size is ${config.maxFileMb} MB.`);
+      }
+      const contentType = file.type || "application/octet-stream";
+      const ticketRes = await api.post<ApiResponse<UploadTicket>>("/files/upload-url", {
+        fileName: file.name,
+        mimeType: contentType,
+        size: file.size,
+      });
+      const ticket = ticketRes.data.data;
+      // Direct upload to the short-lived signed Supabase URL; the secret key never leaves the backend.
+      const putRes = await fetch(ticket.uploadUrl, {
+        method: ticket.method || "PUT",
+        headers: {
+          ...ticket.headers,
+          "Content-Type": ticket.headers?.["Content-Type"] || contentType,
+        },
+        body: file,
+      });
+      if (!putRes.ok) {
+        throw new Error("Upload to private storage failed. Please try again.");
+      }
+      const completeRes = await api.post<ApiResponse<VerifiedUpload>>("/files/upload-complete", {
+        uploadToken: ticket.uploadToken,
+      });
+      return completeRes.data.data;
+    },
+    onSuccess: (stored) => {
+      setUploadedFile(stored);
+      setNewFileSize(stored.sizeLabel);
+      toast.success("File uploaded and verified in private storage");
+    },
+    onError: (err) => toast.error(getErrorMessage(err, "Could not upload the file")),
+    onSettled: () => {
+      if (uploadInputRef.current) uploadInputRef.current.value = "";
+    },
+  });
+
+  const discardUploadMutation = useMutation({
+    mutationFn: async (fileId: string) => {
+      await api.delete(`/files/${encodeURIComponent(fileId)}`);
+    },
+    onSuccess: () => {
+      setUploadedFile(null);
+      if (uploadInputRef.current) uploadInputRef.current.value = "";
+      toast.success("Uploaded file discarded");
+    },
+    onError: (err) => toast.error(getErrorMessage(err)),
+  });
+
   const createMutation = useMutation({
     mutationFn: async () => {
-      const res = await api.post("/seller/products", {
+      const payload: Record<string, unknown> = {
         name: newName.trim(),
         category: newCategory,
         fileType: newFileType.toLowerCase(),
         regularPrice: Number(newPrice),
         thumbnail: newThumbnail.trim(),
-        digitalFileUrl: newDigitalUrl.trim(),
         shortDescription: newShortDesc.trim(),
         fullDescription: (newFullDesc || newShortDesc).trim(),
-      });
+      };
+      if (newFileSize.trim()) payload.fileSize = newFileSize.trim();
+      const tags = newTags
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean);
+      if (tags.length > 0) payload.tags = tags;
+
+      if (uploadedFile) {
+        payload.uploadedFileId = uploadedFile.fileId;
+      } else {
+        throw new Error("Upload and verify the digital product file before creating the product.");
+      }
+
+      const res = await api.post("/seller/products", payload);
       return res.data;
     },
     onSuccess: () => {
-      toast.success("Product created");
+      toast.success("Product created — review and approve it from the list");
       setNewName("");
       setNewThumbnail("");
-      setNewDigitalUrl("");
       setNewShortDesc("");
       setNewFullDesc("");
+      setNewFileSize("");
+      setNewTags("");
+      setUploadedFile(null);
+      if (uploadInputRef.current) uploadInputRef.current.value = "";
       setMode("moderate");
       void queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
       void queryClient.invalidateQueries({ queryKey: ["admin", "overview"] });
+      void queryClient.invalidateQueries({ queryKey: ["seller", "products"] });
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -164,7 +285,7 @@ export default function AdminProductsPage() {
     <DashboardShell
       allowedRoles={["admin"]}
       title="Products Management"
-      subtitle="Full admin control: create via file links, approve, reject, archive, or delete inline"
+      subtitle="Create listings with private Supabase uploads or asset links, then approve, reject, archive, or delete"
     >
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* Left: Table */}
@@ -376,28 +497,131 @@ export default function AdminProductsPage() {
                 </select>
               </div>
 
-              <div className="space-y-1">
-                <Label className="text-xs font-semibold">Thumbnail URL</Label>
-                <Input
-                  required
-                  type="url"
-                  value={newThumbnail}
-                  onChange={(e) => setNewThumbnail(e.target.value)}
-                  placeholder="https://images.unsplash.com/..."
-                  className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
-                />
+              <ThumbnailUpload
+                label="Thumbnail Image"
+                value={newThumbnail}
+                onChange={setNewThumbnail}
+                required
+              />
+
+              {/* DIGITAL ASSET (private Supabase upload) */}
+              <div className="space-y-2 rounded-2xl border border-neutral-200 bg-neutral-50/60 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-xs font-semibold">Digital Asset File</Label>
+                  {!uploadConfigQuery.isLoading && (
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide",
+                        supabaseUploadEnabled
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-amber-100 text-amber-800",
+                      )}
+                    >
+                      {supabaseUploadEnabled ? "Supabase Private" : "Storage unavailable"}
+                    </span>
+                  )}
+                </div>
+
+                {uploadedFile ? (
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-emerald-800">
+                        {uploadedFile.fileName}
+                      </p>
+                      <p className="text-[11px] text-emerald-700">
+                        {uploadedFile.sizeLabel} · Uploaded &amp; verified in private storage
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={discardUploadMutation.isPending}
+                      onClick={() => discardUploadMutation.mutate(uploadedFile.fileId)}
+                      aria-label="Discard uploaded file"
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                    >
+                      {discardUploadMutation.isPending ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <X className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {supabaseUploadEnabled ? (
+                      <label
+                        className={cn(
+                          "flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-neutral-300 bg-white px-3 py-3 text-center transition-colors hover:border-[#ed6507]",
+                          uploadMutation.isPending && "cursor-wait opacity-70",
+                        )}
+                      >
+                        <input
+                          ref={uploadInputRef}
+                          type="file"
+                          className="sr-only"
+                          disabled={uploadMutation.isPending}
+                          accept={extensionsForFileType(newFileType, allowedExtensions).map((ext) => `.${ext}`).join(",")}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) uploadMutation.mutate(file);
+                          }}
+                        />
+                        {uploadMutation.isPending ? (
+                          <>
+                            <Loader2 className="h-4 w-4 animate-spin text-[#ed6507]" />
+                            <span className="text-xs font-semibold text-black">
+                              Uploading &amp; verifying file…
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <UploadCloud className="h-4 w-4 text-[#ed6507]" />
+                            <span className="text-xs font-semibold text-black">
+                              Click to upload a {newFileType === "other" ? "private digital" : newFileType.toUpperCase()} file
+                            </span>
+                            <span className="text-[11px] text-neutral-500">
+                              Up to {uploadConfigQuery.data?.maxFileMb ?? 50} MB ·{" "}
+                              {extensionsForFileType(newFileType, allowedExtensions).slice(0, 8).map((e) => e.toUpperCase()).join(", ")}
+                              {extensionsForFileType(newFileType, allowedExtensions).length > 8 ? "…" : ""}
+                            </span>
+                            <span className="text-[10px] text-neutral-400">
+                              Stored privately in Supabase; buyers receive short-lived signed links after purchase.
+                            </span>
+                          </>
+                        )}
+                      </label>
+                    ) : uploadConfigQuery.isLoading ? (
+                      <p className="rounded-xl border border-neutral-200 bg-white px-3 py-3 text-xs text-neutral-500">
+                        Checking private storage availability…
+                      </p>
+                    ) : (
+                      <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3 text-xs leading-5 text-amber-800">
+                        Private Supabase storage is not configured. Configure the backend storage settings before adding products.
+                      </p>
+                    )}
+                  </>
+                )}
               </div>
 
-              <div className="space-y-1">
-                <Label className="text-xs font-semibold">Digital File Link</Label>
-                <Input
-                  required
-                  type="url"
-                  value={newDigitalUrl}
-                  onChange={(e) => setNewDigitalUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
-                />
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold">File Size (optional)</Label>
+                  <Input
+                    value={newFileSize}
+                    onChange={(e) => setNewFileSize(e.target.value)}
+                    placeholder="24 MB"
+                    className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs font-semibold">Tags (comma-separated)</Label>
+                  <Input
+                    value={newTags}
+                    onChange={(e) => setNewTags(e.target.value)}
+                    placeholder="ui, dashboard"
+                    className="h-9 rounded-xl border-neutral-200 bg-white text-xs"
+                  />
+                </div>
               </div>
 
               <div className="space-y-1">
@@ -428,15 +652,19 @@ export default function AdminProductsPage() {
 
               <button
                 type="submit"
-                disabled={createMutation.isPending}
+                disabled={createMutation.isPending || uploadMutation.isPending}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#ed6507] py-2.5 text-xs font-semibold text-white hover:bg-[#d95804] disabled:opacity-50"
               >
-                {createMutation.isPending ? (
+                {createMutation.isPending || uploadMutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <Save className="h-4 w-4" />
                 )}
-                <span>Create Product</span>
+                <span>
+                  {uploadMutation.isPending
+                    ? "Waiting for upload to finish…"
+                    : "Create Product"}
+                </span>
               </button>
             </form>
           ) : !selected ? (
@@ -444,7 +672,7 @@ export default function AdminProductsPage() {
               <Package className="mb-3 h-8 w-8 text-neutral-300" />
               <p className="text-sm font-semibold text-black">Select or Add a Product</p>
               <p className="mt-1 max-w-[220px] text-xs text-neutral-500">
-                Click any product row to moderate inline, or click &ldquo;Add Product&rdquo; to create a new listing via links.
+                Click any product row to moderate inline, or click &ldquo;Add Product&rdquo; to upload a new listing.
               </p>
             </div>
           ) : (
