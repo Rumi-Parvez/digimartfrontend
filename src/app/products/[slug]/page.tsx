@@ -984,7 +984,7 @@ export default function ProductDetailPage() {
                     </div>
 
                     {availableGallery.length > 1 && (
-                      <div className="mt-3 flex max-w-full gap-2.5 overflow-x-auto pb-1.5">
+                      <div className="no-scrollbar mt-3 flex max-w-full gap-2.5 overflow-x-auto pb-1.5">
                         {availableGallery.map((img, i) => (
                           <button
                             key={`${img}-${i}`}
@@ -1310,7 +1310,7 @@ export default function ProductDetailPage() {
 
               {/* DESKTOP STICKY SIDEBAR */}
               <aside className="hidden min-w-0 lg:block">
-                <div className="sticky top-24 space-y-5 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-1 lg:pr-1 [scrollbar-width:thin]">
+                <div className="no-scrollbar sticky top-24 space-y-5 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-1">
                   {purchaseCard}
                   {sellerCard}
                   <SharePanel

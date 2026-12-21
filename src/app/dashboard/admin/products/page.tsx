@@ -224,7 +224,7 @@ export default function AdminProductsPage() {
       return res.data;
     },
     onSuccess: () => {
-      toast.success("Product created — review and approve it from the list");
+      toast.success("Product created and approved — it is now live");
       setNewName("");
       setNewThumbnail("");
       setNewShortDesc("");
@@ -255,8 +255,14 @@ export default function AdminProductsPage() {
       const res = await api.patch(`/admin/products/${id}/${action}`, body);
       return res.data;
     },
-    onSuccess: (_, vars) => {
-      toast.success(`Product ${vars.action}d`);
+    onSuccess: (res, vars) => {
+      const updated = (res as ApiResponse<ProductItem>)?.data;
+      if (updated && selected && updated.id === selected.id) {
+        setSelected(updated);
+      }
+      toast.success(
+        (res as ApiResponse<ProductItem>)?.message || `Product ${vars.action}d`,
+      );
       setRejectReason("");
       void queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
       void queryClient.invalidateQueries({ queryKey: ["admin", "overview"] });
@@ -716,14 +722,26 @@ export default function AdminProductsPage() {
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    disabled={actionMutation.isPending}
+                    disabled={actionMutation.isPending || selected.status === "archived"}
                     onClick={() =>
                       actionMutation.mutate({ id: selected.id, action: "approve" })
                     }
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                    title={
+                      selected.status === "approved"
+                        ? "Click to move back to pending"
+                        : "Click to approve and publish"
+                    }
+                    className={cn(
+                      "inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-semibold transition-colors disabled:opacity-50",
+                      selected.status === "approved"
+                        ? "bg-emerald-600 text-white ring-2 ring-emerald-200 hover:bg-amber-600 hover:ring-amber-200"
+                        : "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white",
+                    )}
                   >
                     <Check className="h-3.5 w-3.5" />
-                    <span>Approve</span>
+                    <span>
+                      {selected.status === "approved" ? "Approved (Set Pending)" : "Approve"}
+                    </span>
                   </button>
                   <button
                     type="button"

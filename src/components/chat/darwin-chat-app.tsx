@@ -39,6 +39,7 @@ import {
 import { signOut } from "@/lib/auth-client";
 import { api, getErrorMessage, type ApiResponse } from "@/lib/api";
 import { DARWIN_PORTRAITS } from "@/components/chat/darwin-portraits";
+import { MarkdownMessage } from "@/components/chat/markdown-message";
 import {
   ROLE_CHAT_CONFIG,
   THINKING_STEPS,
@@ -651,7 +652,7 @@ function MessageItem({ message }: { message: ChatMessage }) {
         </div>
 
         <div className="mt-1.5 rounded-2xl rounded-tl-md border border-neutral-200 bg-white px-4 py-3 text-sm leading-relaxed text-neutral-700">
-          <p className="whitespace-pre-wrap break-words">{message.text}</p>
+          <MarkdownMessage content={message.text} />
 
           {links.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
