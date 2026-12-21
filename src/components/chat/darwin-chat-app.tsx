@@ -1037,12 +1037,18 @@ function DarwinChatSession({ user, role, autoQuery }: DarwinChatSessionProps) {
                   ? isSafeExternalHref(c.link)
                   : isSafeInternalHref(c.link)),
             )
-            .slice(0, 4)
+            .slice(0, 6)
             .map((c) => ({
               label: c.title,
               href: c.link,
-              kind: c.category === "web" ? "web" : "guide",
+              kind:
+                c.category === "web"
+                  ? "web"
+                  : c.category === "catalog"
+                    ? "catalog"
+                    : "guide",
             }));
+          const hasCatalogLink = citationLinks.some((l) => l.kind === "catalog");
           const reply: ChatMessage = {
             id: assistantMessageId,
             role: "assistant",
@@ -1051,7 +1057,9 @@ function DarwinChatSession({ user, role, autoQuery }: DarwinChatSessionProps) {
               data.message?.content ||
               "I couldn't generate a response for that. Please try rephrasing your question.",
             query: text,
-            links: buildReplyLinks(text, [...citationLinks, ...faqLinks]),
+            links: hasCatalogLink
+              ? [...citationLinks, ...faqLinks.filter((fl) => !citationLinks.some((cl) => cl.href === fl.href))]
+              : buildReplyLinks(text, [...citationLinks, ...faqLinks]),
           };
 
           upsertAssistantMessage(reply, serverId);

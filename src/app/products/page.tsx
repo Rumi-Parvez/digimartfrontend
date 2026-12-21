@@ -318,6 +318,45 @@ function FiltersSidebarBody({
           Price Range ($)
         </p>
 
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => updateParams({ minPrice: null, maxPrice: null })}
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors",
+              !minPrice && !maxPrice
+                ? "border-[#ed6507] bg-[#ed6507] text-white"
+                : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50"
+            )}
+          >
+            All
+          </button>
+          <button
+            type="button"
+            onClick={() => updateParams({ minPrice: null, maxPrice: "0" })}
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors",
+              maxPrice === "0" && !minPrice
+                ? "border-[#ed6507] bg-[#ed6507] text-white"
+                : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50"
+            )}
+          >
+            Free
+          </button>
+          <button
+            type="button"
+            onClick={() => updateParams({ minPrice: "0.01", maxPrice: null })}
+            className={cn(
+              "rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors",
+              minPrice === "0.01" && !maxPrice
+                ? "border-[#ed6507] bg-[#ed6507] text-white"
+                : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50"
+            )}
+          >
+            Paid
+          </button>
+        </div>
+
         <div className="grid grid-cols-2 gap-2">
           <Input
             type="number"

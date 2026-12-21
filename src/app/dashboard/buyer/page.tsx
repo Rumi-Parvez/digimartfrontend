@@ -67,7 +67,7 @@ export default function BuyerOverviewPage() {
     queryKey: ["buyer", "order-activity"],
     queryFn: async () => {
       const res = await api.get<ApiResponse<BuyerOrderRow[]>>(
-        "/dashboard/buyer/purchases?limit=100",
+        "/dashboard/buyer/purchases?limit=50",
       );
       return res.data.data;
     },
