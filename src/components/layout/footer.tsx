@@ -220,7 +220,7 @@ export function Footer() {
 
           </div>
            {/* Payment methods */}
-        <div className="  border-b border-neutral-200 ">
+        <div  >
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
             
 
@@ -234,7 +234,7 @@ export function Footer() {
                     className="h-full w-full max-w-none object-contain"
                   />
                 </span>
-              <div className="overflow-hidden rounded-2xl  p-1.5 sm:p-2">
+              <div className="overflow-hidden   p-1.5 sm:p-2">
                 <Image
                   src={sslCommerzPaymentsBanner}
                   alt="SSLCommerz accepted payment methods: Visa, Mastercard, American Express, Brac Bank, DBBL Nexus, City Touch, Bank Asia, AB, Q-Cash, Fastcash, MTB, iKash, Rocket, Islami Bank, MyCash, t-cash, Nagad, Upay, iPay, Ok wallet and Dmoney — verified by SSLCommerz"

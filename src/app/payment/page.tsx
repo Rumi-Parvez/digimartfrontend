@@ -26,6 +26,7 @@ import { Footer } from "@/components/layout/footer";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { CopyButton } from "@/components/shared/copy-button";
 import { MotionReveal } from "@/components/shared/motion-reveal";
+import { PaymentResultDialog } from "@/components/payment/payment-result-dialog";
 import { cn } from "@/lib/utils";
 import stripeLogo from "@/assets/payments/stripelogo.png";
 import sslCommerzLogo from "@/assets/payments/sslcommerzlogo.png";
@@ -37,6 +38,8 @@ import {
   convertUsdToBdt,
   formatMoney,
   gatewayName,
+  isPaymentResultKind,
+  paymentResultHref,
   type PaymentGatewayId,
 } from "@/lib/payment-gateways";
 
@@ -135,6 +138,11 @@ function PaymentContent() {
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const orderIdParam = searchParams.get("orderId");
+  const resultParam = searchParams.get("result");
+  const resultKind = isPaymentResultKind(resultParam) ? resultParam : null;
+  const sessionIdParam = searchParams.get("session_id");
+  const gatewayParam = searchParams.get("gateway");
+  const reasonParam = searchParams.get("reason");
   const { user, role, isAuthenticated, isLoading: authLoading } = useCurrentUser();
   const [redirecting, setRedirecting] = useState(false);
   const [selectedGateway, setSelectedGateway] = useState<PaymentGatewayId | null>(null);
@@ -223,16 +231,16 @@ function PaymentContent() {
         toast.success("This order is already paid.");
         const paidGateway = result.gateway || order?.payment?.gateway;
         router.replace(
-          `/payment/success?orderId=${encodeURIComponent(result.orderId)}${
-            paidGateway ? `&gateway=${encodeURIComponent(paidGateway)}` : ""
-          }`,
+          paymentResultHref("success", result.orderId, { gateway: paidGateway }),
+          { scroll: false },
         );
         return;
       }
       if (result.free) {
         toast.success("Free order confirmed. Your download is ready.");
         router.replace(
-          `/payment/success?orderId=${encodeURIComponent(result.orderId)}&gateway=free`,
+          paymentResultHref("success", result.orderId, { gateway: "free" }),
+          { scroll: false },
         );
       }
     },
@@ -272,6 +280,29 @@ function PaymentContent() {
 
   const loginRedirect = `/payment${orderIdParam ? `?orderId=${encodeURIComponent(orderIdParam)}` : ""}`;
 
+  // Close the payment result popup by removing the result params while staying on the payment page.
+  const closeResult = () => {
+    const next = new URLSearchParams(searchParams.toString());
+    for (const key of ["result", "gateway", "session_id", "reason", "pending"]) {
+      next.delete(key);
+    }
+    const qs = next.toString();
+    router.replace(`/payment${qs ? `?${qs}` : ""}`, { scroll: false });
+  };
+
+  // Used when a fail/cancel callback discovers the order was already paid.
+  const showSuccessResult = () => {
+    const id = orderIdParam || order?.orderId;
+    if (!id) return;
+    router.replace(
+      paymentResultHref("success", id, {
+        gateway: gatewayParam,
+        sessionId: sessionIdParam,
+      }),
+      { scroll: false },
+    );
+  };
+
   const canStartPayment =
     isFreeOrder || (Boolean(effectiveGateway) && !configQuery.isLoading && !configQuery.isError);
   const howItWorksSteps = effectiveGateway
@@ -291,8 +322,9 @@ function PaymentContent() {
             : `Pay ${formattedCharge} with ${gatewayLabel}`;
 
   return (
-    <main className="w-full flex-1 px-5 py-10 sm:px-8 lg:px-12 lg:py-12 xl:px-16">
-      {/* Breadcrumb */}
+    <>
+      <main className="w-full flex-1 px-5 py-10 sm:px-8 lg:px-12 lg:py-12 xl:px-16">
+        {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
         className="mb-8 flex flex-wrap items-center gap-2 text-xs text-neutral-500"
@@ -440,7 +472,9 @@ function PaymentContent() {
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <Link
-              href={`/payment/success?orderId=${encodeURIComponent(order.orderId)}`}
+              href={paymentResultHref("success", order.orderId, {
+                gateway: order.payment?.gateway,
+              })}
               className="inline-flex items-center gap-2 rounded-full bg-[#ed6507] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#d95804]"
             >
               <span>Open confirmation &amp; downloads</span>
@@ -923,7 +957,21 @@ function PaymentContent() {
           </div>
         </div>
       )}
-    </main>
+      </main>
+
+      {resultKind ? (
+        <PaymentResultDialog
+          key={`${resultKind}:${orderIdParam ?? ""}`}
+          kind={resultKind}
+          orderId={orderIdParam}
+          sessionId={sessionIdParam || undefined}
+          gateway={gatewayParam || undefined}
+          reason={reasonParam || undefined}
+          onClose={closeResult}
+          onShowSuccess={showSuccessResult}
+        />
+      ) : null}
+    </>
   );
 }
 

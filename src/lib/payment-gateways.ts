@@ -2,6 +2,27 @@ export const PAYMENT_GATEWAY_IDS = ["stripe", "sslcommerz"] as const;
 
 export type PaymentGatewayId = (typeof PAYMENT_GATEWAY_IDS)[number];
 
+/** Payment outcomes shown in the result popup on `/payment`. */
+export const PAYMENT_RESULT_KINDS = ["success", "fail", "cancel"] as const;
+export type PaymentResultKind = (typeof PAYMENT_RESULT_KINDS)[number];
+
+export function isPaymentResultKind(value?: string | null): value is PaymentResultKind {
+  return Boolean(value) && (PAYMENT_RESULT_KINDS as readonly string[]).includes(value as string);
+}
+
+/** Canonical `/payment` URL that opens the result popup for an order. */
+export function paymentResultHref(
+  kind: PaymentResultKind,
+  orderId: string,
+  options: { gateway?: string | null; sessionId?: string | null; reason?: string | null } = {},
+): string {
+  const params = new URLSearchParams({ orderId, result: kind });
+  if (options.gateway) params.set("gateway", options.gateway);
+  if (options.sessionId) params.set("session_id", options.sessionId);
+  if (options.reason) params.set("reason", options.reason);
+  return `/payment?${params.toString()}`;
+}
+
 /** Currency each gateway collects in. Site prices are USD; SSLCommerz collects BDT. */
 export const PAYMENT_GATEWAY_CURRENCY: Record<PaymentGatewayId, string> = {
   stripe: "USD",

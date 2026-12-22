@@ -17,7 +17,7 @@ import { api, ApiResponse, getErrorMessage } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { CopyButton } from "@/components/shared/copy-button";
-import { paymentMethodLabel } from "@/lib/payment-gateways";
+import { paymentMethodLabel, paymentResultHref } from "@/lib/payment-gateways";
 import { cn } from "@/lib/utils";
 
 interface BuyerOrder {
@@ -296,7 +296,9 @@ export default function BuyerPurchasesPage() {
                     <span>Download Files</span>
                   </Link>
                   <Link
-                    href={`/payment/success?orderId=${encodeURIComponent(selected.orderId)}`}
+                    href={paymentResultHref("success", selected.orderId, {
+                      gateway: selected.payment?.gateway,
+                    })}
                     className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-neutral-200 bg-white py-2 text-xs font-semibold text-black hover:bg-neutral-50"
                   >
                     <CheckCircle2 className="h-4 w-4" />

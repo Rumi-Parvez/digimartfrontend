@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { api, ApiResponse, getErrorMessage } from "@/lib/api";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { paymentResultHref } from "@/lib/payment-gateways";
 
 interface CartItem {
   productId: string;
@@ -145,7 +146,7 @@ export default function CartPage() {
         (order.payment?.gateway === "free" || Number(order.totalAmount) <= 0);
       if (settledFree) {
         toast.success("Free order confirmed — your downloads are ready");
-        router.push(`/payment/success?orderId=${encodeURIComponent(order.orderId)}`);
+        router.push(paymentResultHref("success", order.orderId, { gateway: "free" }));
         return;
       }
       toast.success(`Order ${order.orderId} created — continue to secure payment`);

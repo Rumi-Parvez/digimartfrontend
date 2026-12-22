@@ -36,6 +36,7 @@ import { Footer } from "@/components/layout/footer";
 import { MotionReveal } from "@/components/shared/motion-reveal";
 import { SharePanel } from "@/components/shared/share-panel";
 import { Textarea } from "@/components/ui/textarea";
+import { paymentResultHref } from "@/lib/payment-gateways";
 import { cn } from "@/lib/utils";
 
 /* =========================================
@@ -362,9 +363,7 @@ export default function ProductDetailPage() {
         order.status === "paid" &&
         order.payment?.status === "paid"
       ) {
-        router.push(
-          `/payment/success?orderId=${encodeURIComponent(order.orderId)}`
-        );
+        router.push(paymentResultHref("success", order.orderId));
 
         return;
       }

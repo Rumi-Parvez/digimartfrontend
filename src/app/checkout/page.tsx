@@ -10,6 +10,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { CopyButton } from "@/components/shared/copy-button";
+import { paymentResultHref } from "@/lib/payment-gateways";
 
 interface OrderDetail {
   orderId: string;
@@ -138,7 +139,7 @@ function CheckoutContent() {
             <Link
               href={
                 isPaid
-                  ? `/payment/success?orderId=${encodeURIComponent(order.orderId)}`
+                  ? paymentResultHref("success", order.orderId)
                   : `/payment?orderId=${encodeURIComponent(order.orderId)}`
               }
               className="rounded-full bg-[#ed6507] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#d95804]"
