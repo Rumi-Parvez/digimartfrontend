@@ -17,6 +17,7 @@ import { api, ApiResponse, getErrorMessage } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { CopyButton } from "@/components/shared/copy-button";
+import { paymentMethodLabel } from "@/lib/payment-gateways";
 import { cn } from "@/lib/utils";
 
 interface BuyerOrder {
@@ -198,10 +199,8 @@ export default function BuyerPurchasesPage() {
                   </p>
                   <p>
                     Method:{" "}
-                    <span className="font-semibold capitalize">
-                      {selected.payment?.gateway === "free"
-                        ? "Free claim"
-                        : selected.payment?.gateway || "Stripe"}
+                    <span className="font-semibold">
+                      {paymentMethodLabel(selected.payment?.gateway)}
                     </span>
                   </p>
                   {selected.payment?.transactionId && (
@@ -237,8 +236,8 @@ export default function BuyerPurchasesPage() {
                 </div>
               ) : (
                 <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-[11px] text-amber-800">
-                  This order is awaiting payment. Card details are entered only on Stripe&apos;s
-                  secure hosted checkout.
+                  This order is awaiting payment. Payment details are entered only on the payment
+                  provider&apos;s secure hosted checkout (Stripe or SSLCommerz).
                 </div>
               )}
 

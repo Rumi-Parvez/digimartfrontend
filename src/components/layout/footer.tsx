@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Mail } from "lucide-react";
 
 import logoWithText from "../../assets/logos/digimart-logowithtext.png"
+import sslCommerzPaymentsBanner from "../../assets/payments/sslcommerzfullpaymentalldetailsiconsiwth.png";
+import stripeLogo from "../../assets/payments/stripelogo.png";
 
 import {
   FaFacebookF,
@@ -182,8 +184,11 @@ export function Footer() {
 
         </div>
 
-        {/* Bottom Information */}
-        <div className="flex flex-col justify-between gap-5 py-6 text-xs text-neutral-500 sm:flex-row sm:items-center">
+       
+
+       <div className="hidden md:block">
+         {/* Bottom Information */}
+        <div className=" flex  justify-between gap-5 py-6 text-xs text-neutral-500 sm:flex-row sm:items-center">
 
           <p>
             © {new Date().getFullYear()} DigiMart. All rights reserved.
@@ -214,8 +219,37 @@ export function Footer() {
             </Link>
 
           </div>
+           {/* Payment methods */}
+        <div className="  border-b border-neutral-200 ">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+            
+
+            <div className="min-w-0 flex gap-1">
+              <span className="flex h-11 w-24 items-center justify-center overflow-hidden ">
+                  <Image
+                    src={stripeLogo}
+                    alt="Stripe"
+                    width={400}
+                    height={400}
+                    className="h-full w-full max-w-none object-contain"
+                  />
+                </span>
+              <div className="overflow-hidden rounded-2xl  p-1.5 sm:p-2">
+                <Image
+                  src={sslCommerzPaymentsBanner}
+                  alt="SSLCommerz accepted payment methods: Visa, Mastercard, American Express, Brac Bank, DBBL Nexus, City Touch, Bank Asia, AB, Q-Cash, Fastcash, MTB, iKash, Rocket, Islami Bank, MyCash, t-cash, Nagad, Upay, iPay, Ok wallet and Dmoney — verified by SSLCommerz"
+                  width={2647}
+                  height={427}
+                  sizes="(max-width: 1024px) 20vw, 200px"
+                  className="h-auto w-full rounded-xl object-contain"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
         </div>
 
+       </div>
       </div>
 
       {/* Oversized Brand Typography */}

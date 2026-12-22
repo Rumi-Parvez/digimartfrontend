@@ -64,8 +64,15 @@ function FailContent() {
   const orderId = searchParams.get("orderId");
   const sessionId = searchParams.get("session_id") || undefined;
   const reasonParam = searchParams.get("reason") || undefined;
+  const gatewayParam = searchParams.get("gateway") || undefined;
   const { isAuthenticated, isLoading: authLoading, role } = useCurrentUser();
   const attemptedRef = useRef(false);
+
+  // Keep the gateway in the confirmation link so the success page uses provider-aware copy.
+  const confirmationHref = (id: string) =>
+    `/payment/success?orderId=${encodeURIComponent(id)}${
+      gatewayParam ? `&gateway=${encodeURIComponent(gatewayParam)}` : ""
+    }`;
 
   const failMutation = useMutation({
     mutationFn: async () => {
@@ -144,7 +151,7 @@ function FailContent() {
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link
-                href={`/payment/success?orderId=${encodeURIComponent(order.orderId)}`}
+                href={confirmationHref(order.orderId)}
                 className="inline-flex items-center gap-2 rounded-full bg-[#ed6507] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#d95804]"
               >
                 <span>View confirmation &amp; downloads</span>

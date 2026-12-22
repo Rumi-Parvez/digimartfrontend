@@ -22,6 +22,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { CopyButton } from "@/components/shared/copy-button";
+import { formatMoney, gatewayName, paymentMethodLabel } from "@/lib/payment-gateways";
 
 interface OrderItem {
   productId: string;
@@ -48,6 +49,9 @@ interface OrderDetail {
     gateway?: string | null;
     transactionId?: string | null;
     amount?: number;
+    /** Amount actually collected by the gateway in its currency (BDT for SSLCommerz). */
+    gatewayAmount?: number | null;
+    gatewayCurrency?: string | null;
     paidAt?: string | null;
   };
   createdAt: string;
@@ -58,6 +62,8 @@ interface VerifyResult {
   paid: boolean;
   alreadyPaid: boolean;
   paymentStatus: string;
+  gateway?: string | null;
+  gatewayStatus?: string;
   stripePaymentStatus?: string;
   sessionStatus?: string;
 }
@@ -74,6 +80,7 @@ function SuccessContent() {
   const queryClient = useQueryClient();
   const orderId = searchParams.get("orderId");
   const sessionId = searchParams.get("session_id") || undefined;
+  const gatewayParam = searchParams.get("gateway") || undefined;
   const { isAuthenticated, isLoading: authLoading, role } = useCurrentUser();
   const attemptedRef = useRef(false);
 
@@ -94,7 +101,7 @@ function SuccessContent() {
       if (data.paid) {
         toast.success("Payment verified — your downloads are unlocked.");
       } else {
-        toast.info("Payment is still being confirmed by Stripe.");
+        toast.info(`Payment is still being confirmed by ${gatewayName(data.gateway || gatewayParam)}.`);
       }
     },
     onError: (err) => {
@@ -133,6 +140,13 @@ function SuccessContent() {
   const data = verifyMutation.data;
   const order = data?.order;
   const isFree = order?.payment?.gateway === "free" || order?.totalAmount === 0;
+  const activeGateway = data?.gateway || order?.payment?.gateway || gatewayParam || null;
+  const activeGatewayName = gatewayName(activeGateway);
+  const successParams = new URLSearchParams();
+  if (orderId) successParams.set("orderId", orderId);
+  if (gatewayParam) successParams.set("gateway", gatewayParam);
+  const successRedirect =
+    `/payment/success${successParams.size ? `?${successParams.toString()}` : ""}`;
 
   const retryVerify = () => {
     attemptedRef.current = true;
@@ -156,9 +170,7 @@ function SuccessContent() {
               order.
             </p>
             <Link
-              href={`/login?redirect=${encodeURIComponent(
-                `/payment/success${orderId ? `?orderId=${encodeURIComponent(orderId)}` : ""}`,
-              )}`}
+              href={`/login?redirect=${encodeURIComponent(successRedirect)}`}
               className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#ed6507] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#d95804]"
             >
               <span>Log in</span>
@@ -211,8 +223,8 @@ function SuccessContent() {
               Verifying your payment…
             </h1>
             <p className="mx-auto mt-1.5 max-w-md text-sm text-neutral-500">
-              We are confirming your payment directly with Stripe and unlocking your downloads.
-              Please keep this page open.
+              We are confirming your payment directly with {gatewayName(gatewayParam)} and unlocking
+              your downloads. Please keep this page open.
             </p>
           </div>
         ) : verifyMutation.isError ? (
@@ -261,9 +273,9 @@ function SuccessContent() {
               Payment is still processing
             </h1>
             <p className="mx-auto mt-1.5 max-w-lg text-sm text-neutral-500">
-              Stripe has not confirmed this payment yet (status:{" "}
+              {activeGatewayName} has not confirmed this payment yet (status:{" "}
               <span className="font-semibold text-black">
-                {data.stripePaymentStatus || "pending"}
+                {data.gatewayStatus || data.stripePaymentStatus || "pending"}
               </span>
               ). Some payment methods take a few minutes to clear. Your order{" "}
               <span className="font-mono font-semibold text-black">{data.order.orderId}</span> stays
@@ -317,9 +329,23 @@ function SuccessContent() {
                   <>
                     We received{" "}
                     <span className="font-semibold text-black">
-                      ${Number(order.payment.amount ?? order.totalAmount).toFixed(2)}{" "}
-                      {order.currency || "USD"}
-                    </span>{" "}
+                      {order.payment.gatewayAmount != null && order.payment.gatewayCurrency
+                        ? `${formatMoney(Number(order.payment.gatewayAmount), order.payment.gatewayCurrency)} ${order.payment.gatewayCurrency}`
+                        : `$${Number(order.payment.amount ?? order.totalAmount).toFixed(2)} ${order.currency || "USD"}`}
+                    </span>
+                    {order.payment.gatewayAmount != null &&
+                    order.payment.gatewayCurrency &&
+                    order.payment.gatewayCurrency !== (order.currency || "USD") ? (
+                      <>
+                        {" "}
+                        (order total{" "}
+                        {formatMoney(
+                          Number(order.payment.amount ?? order.totalAmount),
+                          order.currency || "USD",
+                        )}{" "}
+                        {order.currency || "USD"})
+                      </>
+                    ) : null}{" "}
                     for order{" "}
                     <span className="font-mono font-semibold text-black">{order.orderId}</span>. A
                     confirmation notification has been sent to your account.
@@ -364,14 +390,27 @@ function SuccessContent() {
                 <div className="rounded-xl border border-neutral-200 bg-[#fafafa] p-3.5">
                   <p className="text-neutral-500">Amount Paid</p>
                   <p className="mt-1 font-semibold text-black">
-                    ${Number(order.payment.amount ?? order.totalAmount).toFixed(2)}{" "}
-                    {order.currency || "USD"}
+                    {order.payment.gatewayAmount != null && order.payment.gatewayCurrency
+                      ? `${formatMoney(Number(order.payment.gatewayAmount), order.payment.gatewayCurrency)} ${order.payment.gatewayCurrency}`
+                      : `$${Number(order.payment.amount ?? order.totalAmount).toFixed(2)} ${order.currency || "USD"}`}
                   </p>
+                  {order.payment.gatewayAmount != null &&
+                    order.payment.gatewayCurrency &&
+                    order.payment.gatewayCurrency !== (order.currency || "USD") && (
+                      <p className="mt-0.5 text-[11px] text-neutral-500">
+                        Order total{" "}
+                        {formatMoney(
+                          Number(order.payment.amount ?? order.totalAmount),
+                          order.currency || "USD",
+                        )}{" "}
+                        {order.currency || "USD"}
+                      </p>
+                    )}
                 </div>
                 <div className="rounded-xl border border-neutral-200 bg-[#fafafa] p-3.5">
                   <p className="text-neutral-500">Payment Method</p>
-                  <p className="mt-1 font-semibold capitalize text-black">
-                    {isFree ? "Free claim (no payment)" : order.payment.gateway || "Stripe"}
+                  <p className="mt-1 font-semibold text-black">
+                    {isFree ? "Free claim (no payment)" : paymentMethodLabel(order.payment.gateway)}
                   </p>
                 </div>
                 <div className="rounded-xl border border-neutral-200 bg-[#fafafa] p-3.5">
@@ -460,8 +499,8 @@ function SuccessContent() {
             <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-neutral-500">
               <ShieldCheck className="h-3.5 w-3.5 text-[#ed6507]" />
               <span>
-                Payment verified server-side with Stripe. A receipt notification was saved to your
-                account.
+                Payment verified server-side with {activeGatewayName}. A receipt notification was
+                saved to your account.
               </span>
             </p>
           </div>

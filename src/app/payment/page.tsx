@@ -10,9 +10,9 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Check,
   CheckCircle2,
   ChevronRight,
-  CreditCard,
   Lock,
   Package,
   RefreshCw,
@@ -27,6 +27,18 @@ import { StatusBadge } from "@/components/dashboard/status-badge";
 import { CopyButton } from "@/components/shared/copy-button";
 import { MotionReveal } from "@/components/shared/motion-reveal";
 import { cn } from "@/lib/utils";
+import stripeLogo from "@/assets/payments/stripelogo.png";
+import sslCommerzLogo from "@/assets/payments/sslcommerzlogo.png";
+import {
+  DEFAULT_PAYMENT_STEPS,
+  PAYMENT_GATEWAY_CURRENCY,
+  PAYMENT_GATEWAY_IDS,
+  PAYMENT_GATEWAY_INFO,
+  convertUsdToBdt,
+  formatMoney,
+  gatewayName,
+  type PaymentGatewayId,
+} from "@/lib/payment-gateways";
 
 interface OrderItem {
   productId: string;
@@ -65,6 +77,22 @@ interface OrderDetail {
   createdAt: string;
 }
 
+interface GatewayConfig {
+  id: string;
+  name: string;
+  enabled: boolean;
+  mode?: string;
+  currencies?: string[];
+  /** Currency this gateway charges in (USD for Stripe, BDT for SSLCommerz). */
+  currency?: string;
+  /** Base order currency converted into `currency` (SSLCommerz only). */
+  baseCurrency?: string;
+  /** Server-locked conversion rate: units of `currency` per 1 USD (SSLCommerz only). */
+  exchangeRate?: number;
+  sandbox?: boolean;
+  webhookConfigured?: boolean;
+}
+
 interface PaymentConfig {
   enabled: boolean;
   provider: string;
@@ -72,6 +100,7 @@ interface PaymentConfig {
   currency: string;
   publishableKey?: string | null;
   webhookConfigured: boolean;
+  gateways?: GatewayConfig[];
 }
 
 interface CheckoutResult {
@@ -79,11 +108,27 @@ interface CheckoutResult {
   free: boolean;
   url: string | null;
   sessionId: string | null;
+  gateway?: string | null;
   orderId: string;
+  /** Amount actually sent to the gateway (BDT for SSLCommerz, USD for Stripe). */
+  gatewayAmount?: number;
+  gatewayCurrency?: string;
+  exchangeRate?: number | null;
+  orderAmount?: number;
+  orderCurrency?: string;
   order: OrderDetail | null;
 }
 
 const PAYABLE_STATUSES = new Set(["pending", "failed", "cancelled"]);
+
+/** Whether a gateway can be offered, supporting both the new `gateways` list and the legacy single-provider shape. */
+function isGatewayEnabled(config: PaymentConfig | undefined, id: PaymentGatewayId): boolean {
+  if (!config) return false;
+  if (Array.isArray(config.gateways)) {
+    return config.gateways.some((gateway) => gateway.id === id && gateway.enabled);
+  }
+  return config.enabled !== false && (config.provider || "stripe") === id;
+}
 
 function PaymentContent() {
   const router = useRouter();
@@ -92,6 +137,7 @@ function PaymentContent() {
   const orderIdParam = searchParams.get("orderId");
   const { user, role, isAuthenticated, isLoading: authLoading } = useCurrentUser();
   const [redirecting, setRedirecting] = useState(false);
+  const [selectedGateway, setSelectedGateway] = useState<PaymentGatewayId | null>(null);
 
   const configQuery = useQuery({
     queryKey: ["payments", "config"],
@@ -132,9 +178,35 @@ function PaymentContent() {
     enabled: Boolean(activeOrderId) && isAuthenticated && role === "buyer",
   });
 
+  const order = orderQuery.data;
+  const config = configQuery.data;
+
+  // Gateways available for this checkout, in display order. An order previously attempted with a
+  // specific gateway defaults back to that gateway so retries are one click.
+  const enabledGateways = useMemo(
+    () => PAYMENT_GATEWAY_IDS.filter((id) => isGatewayEnabled(config, id)),
+    [config],
+  );
+  const lastUsedGateway =
+    order?.payment?.gateway &&
+    (PAYMENT_GATEWAY_IDS as readonly string[]).includes(order.payment.gateway)
+      ? (order.payment.gateway as PaymentGatewayId)
+      : null;
+  const effectiveGateway: PaymentGatewayId | null =
+    selectedGateway && enabledGateways.includes(selectedGateway)
+      ? selectedGateway
+      : lastUsedGateway && enabledGateways.includes(lastUsedGateway)
+        ? lastUsedGateway
+        : (enabledGateways[0] ?? null);
+  const gatewayLabel = effectiveGateway ? PAYMENT_GATEWAY_INFO[effectiveGateway].name : null;
+  const gatewayAvailable = enabledGateways.length > 0;
+
   const checkoutMutation = useMutation({
-    mutationFn: async (orderId: string) => {
-      const res = await api.post<ApiResponse<CheckoutResult>>("/payments/checkout", { orderId });
+    mutationFn: async (input: { orderId: string; gateway?: PaymentGatewayId }) => {
+      const res = await api.post<ApiResponse<CheckoutResult>>("/payments/checkout", {
+        orderId: input.orderId,
+        ...(input.gateway ? { gateway: input.gateway } : {}),
+      });
       return res.data.data;
     },
     onSuccess: (result) => {
@@ -143,18 +215,25 @@ function PaymentContent() {
       void queryClient.invalidateQueries({ queryKey: ["public", "product-access"] });
       if (result.url) {
         setRedirecting(true);
-        toast.success("Redirecting to secure Stripe Checkout…");
+        toast.success(`Redirecting to ${gatewayName(result.gateway, "secure")} checkout…`);
         window.location.assign(result.url);
         return;
       }
       if (result.alreadyPaid) {
         toast.success("This order is already paid.");
-        router.replace(`/payment/success?orderId=${encodeURIComponent(result.orderId)}`);
+        const paidGateway = result.gateway || order?.payment?.gateway;
+        router.replace(
+          `/payment/success?orderId=${encodeURIComponent(result.orderId)}${
+            paidGateway ? `&gateway=${encodeURIComponent(paidGateway)}` : ""
+          }`,
+        );
         return;
       }
       if (result.free) {
         toast.success("Free order confirmed. Your download is ready.");
-        router.replace(`/payment/success?orderId=${encodeURIComponent(result.orderId)}`);
+        router.replace(
+          `/payment/success?orderId=${encodeURIComponent(result.orderId)}&gateway=free`,
+        );
       }
     },
     onError: (err) => {
@@ -163,24 +242,53 @@ function PaymentContent() {
     },
   });
 
-  const order = orderQuery.data;
-  const config = configQuery.data;
-  const gatewayEnabled = config?.enabled !== false && !configQuery.isError;
   const isPaid = order?.status === "paid" || order?.payment?.status === "paid";
   const isFreeOrder = order ? order.totalAmount <= 0 || order.items.every((i) => i.unitPrice <= 0) : false;
   const isBusy = checkoutMutation.isPending || redirecting;
 
+  // SSLCommerz collects in Bangladeshi Taka. The backend converts the USD order total at the
+  // same server-configured rate and locks it at checkout; this is only the matching preview.
+  const selectedGatewayConfig = config?.gateways?.find((g) => g.id === effectiveGateway);
+  const sslCommerzRate =
+    effectiveGateway === "sslcommerz" &&
+    typeof selectedGatewayConfig?.exchangeRate === "number" &&
+    selectedGatewayConfig.exchangeRate > 0
+      ? selectedGatewayConfig.exchangeRate
+      : null;
+  const payableBdt =
+    order && !isFreeOrder && effectiveGateway === "sslcommerz" && sslCommerzRate !== null
+      ? convertUsdToBdt(order.totalAmount, sslCommerzRate)
+      : null;
+  const chargeCurrency =
+    effectiveGateway === "sslcommerz" && payableBdt !== null
+      ? PAYMENT_GATEWAY_CURRENCY.sslcommerz
+      : order?.currency || "USD";
+  const chargeAmount = payableBdt ?? order?.totalAmount ?? 0;
+  const formattedCharge = order
+    ? isFreeOrder
+      ? "$0.00"
+      : formatMoney(chargeAmount, chargeCurrency)
+    : "";
+
   const loginRedirect = `/payment${orderIdParam ? `?orderId=${encodeURIComponent(orderIdParam)}` : ""}`;
 
-  const payLabel = order
-    ? isFreeOrder
+  const canStartPayment =
+    isFreeOrder || (Boolean(effectiveGateway) && !configQuery.isLoading && !configQuery.isError);
+  const howItWorksSteps = effectiveGateway
+    ? PAYMENT_GATEWAY_INFO[effectiveGateway].howItWorks
+    : DEFAULT_PAYMENT_STEPS;
+
+  const payLabel = !order
+    ? "Continue to Payment"
+    : isFreeOrder
       ? "Claim Free Download"
-      : order.status === "failed"
-        ? `Retry Payment · $${order.totalAmount.toFixed(2)}`
-        : order.status === "cancelled"
-          ? `Resume Payment · $${order.totalAmount.toFixed(2)}`
-          : `Pay $${order.totalAmount.toFixed(2)} with Stripe`
-    : "Pay with Stripe";
+      : !effectiveGateway
+        ? "Payment Unavailable"
+        : order.status === "failed"
+          ? `Retry with ${gatewayLabel} · ${formattedCharge}`
+          : order.status === "cancelled"
+            ? `Resume with ${gatewayLabel} · ${formattedCharge}`
+            : `Pay ${formattedCharge} with ${gatewayLabel}`;
 
   return (
     <main className="w-full flex-1 px-5 py-10 sm:px-8 lg:px-12 lg:py-12 xl:px-16">
@@ -212,8 +320,8 @@ function PaymentContent() {
               Complete your order
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-neutral-500">
-              Review your server-verified order summary, then continue to Stripe&apos;s hosted
-              checkout. Card details never touch Digimart servers.
+              Review your server-verified order summary, pick Stripe or SSLCommerz, and continue to
+              the provider&apos;s hosted checkout. Card details never touch Digimart servers.
             </p>
           </div>
           {order && (
@@ -348,7 +456,7 @@ function PaymentContent() {
         </div>
       ) : (
         <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
-          {/* Left: status + Stripe payment panel */}
+          {/* Left: status + payment method panel */}
           <div className="space-y-6 lg:col-span-7">
             {!orderIdParam && payableOrders.length > 1 && (
               <div className="rounded-2xl border border-neutral-200 bg-[#f7f7f8] p-4">
@@ -424,53 +532,194 @@ function PaymentContent() {
 
             {/* Payment method */}
             <MotionReveal delay={0.06}>
-              <div className="rounded-2xl border border-neutral-200 bg-white p-6 space-y-4">
+              <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-sm font-bold text-black">Payment Method</h2>
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
-                      gatewayEnabled
+                      "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
+                      gatewayAvailable
                         ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                        : "border-amber-200 bg-amber-50 text-amber-700",
+                        : configQuery.isLoading
+                          ? "border-neutral-200 bg-neutral-50 text-neutral-600"
+                          : "border-amber-200 bg-amber-50 text-amber-700",
                     )}
                   >
                     <span
                       className={cn(
                         "h-1.5 w-1.5 rounded-full",
-                        gatewayEnabled ? "bg-emerald-500" : "bg-amber-500",
+                        gatewayAvailable
+                          ? "bg-emerald-500"
+                          : configQuery.isLoading
+                            ? "animate-pulse bg-neutral-400"
+                            : "bg-amber-500",
                       )}
                     />
-                    {gatewayEnabled ? "Stripe Checkout available" : "Gateway unavailable"}
+                    {configQuery.isLoading
+                      ? "Checking payment methods…"
+                      : gatewayAvailable
+                        ? `${enabledGateways.length} secure method${enabledGateways.length === 1 ? "" : "s"} available`
+                        : "Payment gateway unavailable"}
                   </span>
                 </div>
 
-                <div className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-[#fafafa] p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-white text-[#ed6507]">
-                      <CreditCard className="h-4.5 w-4.5" />
+                {isFreeOrder ? (
+                  <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-white text-emerald-600">
+                      <CheckCircle2 className="h-4.5 w-4.5" />
                     </span>
                     <div>
-                      <p className="text-sm font-semibold text-black">
-                        Card, Wallet &amp; Local Payment Methods via Stripe
-                      </p>
-                      <p className="mt-0.5 text-xs text-neutral-500">
-                        You will be redirected to a secure Stripe-hosted page to enter your details.
-                        Visa, Mastercard, Amex, Apple Pay, Google Pay and more are supported
-                        depending on your region.
+                      <p className="text-sm font-semibold text-black">No payment required</p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-neutral-600">
+                        This order total is $0.00. Continue below to unlock your downloads
+                        instantly — no card or wallet needed.
                       </p>
                     </div>
                   </div>
-                </div>
+                ) : (
+                  <>
+                    <div
+                      role="radiogroup"
+                      aria-label="Choose payment method"
+                      className="grid gap-3"
+                    >
+                      {PAYMENT_GATEWAY_IDS.map((id) => {
+                        const info = PAYMENT_GATEWAY_INFO[id];
+                        const enabled = isGatewayEnabled(config, id);
+                        const selected = enabled && effectiveGateway === id;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            disabled={!enabled || isBusy}
+                            onClick={() => setSelectedGateway(id)}
+                            className={cn(
+                              "flex w-full items-start gap-3 rounded-xl border p-3.5 text-left transition-all sm:items-center sm:gap-4 sm:p-4",
+                              selected
+                                ? "border-[#ed6507] bg-[#ed6507]/[0.04] ring-1 ring-[#ed6507]"
+                                : "border-neutral-200 bg-white hover:border-neutral-400",
+                              !enabled &&
+                                "cursor-not-allowed border-neutral-200 bg-neutral-50 opacity-55 hover:border-neutral-200",
+                              enabled && isBusy && "cursor-wait",
+                            )}
+                          >
+                            <span
+                              aria-hidden
+                              className={cn(
+                                "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-colors sm:mt-0",
+                                selected
+                                  ? "border-[#ed6507] bg-[#ed6507] text-white"
+                                  : "border-neutral-300 bg-white text-transparent",
+                              )}
+                            >
+                              <Check className="h-3 w-3" strokeWidth={3} />
+                            </span>
 
-                {order.status === "pending" && (
-                  <p className="text-[11px] text-neutral-500">
-                    A previous Stripe checkout session (if any) stays valid until it expires; the
-                    button always opens the latest secure session for this order.
-                  </p>
+                            <span className="flex h-12 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white sm:h-14 sm:w-32">
+                              {id === "stripe" ? (
+                                <Image
+                                  src={stripeLogo}
+                                  alt="Stripe"
+                                  width={769}
+                                  height={537}
+                                  className="h-[84px] w-[120px] max-w-none object-contain sm:h-[96px] sm:w-[138px]"
+                                />
+                              ) : (
+                                <Image
+                                  src={sslCommerzLogo}
+                                  alt="SSLCommerz"
+                                  width={280}
+                                  height={280}
+                                  className="h-[104px] w-[104px] max-w-none object-contain sm:h-[120px] sm:w-[120px]"
+                                />
+                              )}
+                            </span>
+
+                            <span className="min-w-0 flex-1">
+                              <span className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-bold text-black">{info.name}</span>
+                                {selected && (
+                                  <span className="rounded-full bg-[#ed6507]/10 px-2 py-0.5 text-[10px] font-semibold text-[#b84f03]">
+                                    Selected
+                                  </span>
+                                )}
+                                {!enabled && (
+                                  <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                                    Unavailable
+                                  </span>
+                                )}
+                              </span>
+                              <span className="mt-0.5 block text-xs leading-relaxed text-neutral-500">
+                                {info.description}
+                              </span>
+                              <span className="mt-2 flex flex-wrap gap-1.5">
+                                {info.methods.map((method) => (
+                                  <span
+                                    key={method}
+                                    className="rounded-md border border-neutral-200 bg-[#fafafa] px-1.5 py-0.5 text-[10px] font-medium text-neutral-600"
+                                  >
+                                    {method}
+                                  </span>
+                                ))}
+                              </span>
+                              {selected && id === "sslcommerz" && payableBdt !== null && (
+                                <span className="mt-2 block text-[11px] font-semibold text-[#b84f03]">
+                                  Payable in Taka: {formatMoney(payableBdt, "BDT")}
+                                  {sslCommerzRate !== null
+                                    ? ` (1 USD = ${formatMoney(sslCommerzRate, "BDT")})`
+                                    : ""}
+                                </span>
+                              )}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {effectiveGateway === "sslcommerz" && !configQuery.isLoading && (
+                      <p className="rounded-xl border border-[#ed6507]/20 bg-[#ed6507]/[0.04] p-3 text-[11px] leading-relaxed text-neutral-700">
+                        <span className="font-semibold text-black">
+                          SSLCommerz collects payment in Bangladeshi Taka (BDT).
+                        </span>{" "}
+                        {order && !isFreeOrder ? (
+                          <>
+                            Your order total of {formatMoney(order.totalAmount, order.currency || "USD")}{" "}
+                            converts to{" "}
+                            <span className="font-semibold text-black">
+                              {payableBdt !== null ? formatMoney(payableBdt, "BDT") : "BDT"}
+                            </span>
+                            {sslCommerzRate !== null
+                              ? ` at 1 USD = ${formatMoney(sslCommerzRate, "BDT")}`
+                              : ""}
+                            . The converted amount is recalculated and locked on our server when you
+                            continue, and your order stays recorded in USD.
+                          </>
+                        ) : (
+                          "The payable amount in BDT is calculated and locked on our server when you continue to SSLCommerz."
+                        )}
+                      </p>
+                    )}
+
+                    {effectiveGateway && !configQuery.isLoading && (
+                      <p className="text-[11px] leading-relaxed text-neutral-500">
+                        {effectiveGateway === "sslcommerz"
+                          ? "You will be redirected to SSLCommerz's secure hosted payment page. Digimart never sees or stores your card or mobile banking credentials."
+                          : "You will be redirected to Stripe's secure hosted checkout. Digimart never sees or stores your card details."}
+                      </p>
+                    )}
+
+                    {order.status === "pending" && effectiveGateway && !configQuery.isLoading && (
+                      <p className="text-[11px] text-neutral-500">
+                        If you started checkout earlier, the button always opens the latest secure{" "}
+                        {gatewayLabel} session for this order.
+                      </p>
+                    )}
+                  </>
                 )}
 
-                {!gatewayEnabled && (
+                {!configQuery.isLoading && !gatewayAvailable && !isFreeOrder && (
                   <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
                     <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>
@@ -491,12 +740,7 @@ function PaymentContent() {
               <div className="rounded-2xl border border-neutral-200 bg-white p-6">
                 <h2 className="text-sm font-bold text-black">How payment works</h2>
                 <ol className="mt-4 space-y-3 text-xs text-neutral-600">
-                  {[
-                    "Continue to Stripe's hosted checkout — prices are locked from your order stored on our server.",
-                    "Pay with your preferred method. Digimart never sees or stores your card details.",
-                    "Stripe confirms the payment securely; your order is marked paid and downloads unlock immediately.",
-                    "You receive notifications for successful, failed, or cancelled payments — retry anytime.",
-                  ].map((step, idx) => (
+                  {howItWorksSteps.map((step, idx) => (
                     <li key={step} className="flex items-start gap-3">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#ed6507]/10 text-[10px] font-bold text-[#ed6507]">
                         {idx + 1}
@@ -582,26 +826,56 @@ function PaymentContent() {
                     <span className="text-neutral-500">Currency</span>
                     <span className="font-semibold text-black">{order.currency || "USD"}</span>
                   </div>
+                  {payableBdt !== null && (
+                    <div className="flex justify-between">
+                      <span className="text-neutral-500">Charged in</span>
+                      <span className="font-semibold text-black">BDT (SSLCommerz)</span>
+                    </div>
+                  )}
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-bold text-black">Total Due</span>
-                  <span className="text-2xl font-bold tracking-tight text-[#ed6507]">
-                    ${order.totalAmount.toFixed(2)}
-                  </span>
+                <div className="space-y-1.5">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-sm font-bold text-black">
+                      Total Due{payableBdt !== null ? " (BDT)" : ""}
+                    </span>
+                    <span className="text-2xl font-bold tracking-tight text-[#ed6507]">
+                      {payableBdt !== null
+                        ? formatMoney(payableBdt, "BDT")
+                        : formatMoney(order.totalAmount, order.currency || "USD")}
+                    </span>
+                  </div>
+                  {payableBdt !== null && (
+                    <p className="text-right text-[11px] leading-relaxed text-neutral-500">
+                      Order total {formatMoney(order.totalAmount, order.currency || "USD")} · charged
+                      in BDT by SSLCommerz
+                      {sslCommerzRate !== null
+                        ? ` at 1 USD = ${formatMoney(sslCommerzRate, "BDT")}`
+                        : ""}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2.5">
                   <button
                     type="button"
-                    disabled={isBusy || (!isFreeOrder && configQuery.isLoading)}
-                    onClick={() => checkoutMutation.mutate(order.orderId)}
+                    disabled={isBusy || !canStartPayment}
+                    onClick={() =>
+                      checkoutMutation.mutate({
+                        orderId: order.orderId,
+                        gateway: isFreeOrder ? undefined : (effectiveGateway ?? undefined),
+                      })
+                    }
                     className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#ed6507] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#d95804] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {isBusy ? (
                       <>
                         <RefreshCw className="h-4 w-4 animate-spin" />
-                        <span>{redirecting ? "Redirecting to Stripe…" : "Preparing checkout…"}</span>
+                        <span>
+                          {redirecting
+                            ? `Redirecting to ${gatewayLabel ?? "secure checkout"}…`
+                            : "Preparing checkout…"}
+                        </span>
                       </>
                     ) : (
                       <>
@@ -611,7 +885,7 @@ function PaymentContent() {
                     )}
                   </button>
 
-                  {!gatewayEnabled && !isFreeOrder && (
+                  {!gatewayAvailable && !isFreeOrder && !configQuery.isLoading && (
                     <button
                       type="button"
                       onClick={() => void configQuery.refetch()}

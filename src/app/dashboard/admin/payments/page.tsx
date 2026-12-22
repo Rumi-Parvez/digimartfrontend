@@ -7,6 +7,7 @@ import { api, ApiResponse } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { CopyButton } from "@/components/shared/copy-button";
+import { paymentMethodLabel } from "@/lib/payment-gateways";
 
 interface PaymentRow {
   orderId: string;
@@ -81,8 +82,8 @@ export default function AdminPaymentsPage() {
                       <p className="font-semibold text-black">{p.buyerName}</p>
                       <p className="text-[11px] text-neutral-400">{p.buyerEmail}</p>
                     </td>
-                    <td className="py-3 capitalize text-neutral-700">
-                      {p.gateway || "Pending"}
+                    <td className="py-3 text-neutral-700">
+                      {p.gateway ? paymentMethodLabel(p.gateway) : "Pending"}
                     </td>
                     <td className="py-3 font-mono text-neutral-600">
                       {p.transactionId ? (

@@ -628,7 +628,7 @@ export default function ProductDetailPage() {
             <span>Open My Downloads</span>
           </Link>
         ) : (
-          <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             <button
               type="button"
               disabled={cartMutation.isPending}
@@ -1308,9 +1308,10 @@ export default function ProductDetailPage() {
                 </div>
               </div>
 
-              {/* DESKTOP STICKY SIDEBAR */}
+              {/* DESKTOP STICKY SIDEBAR — the wrapper is sticky as one unit and never scrolls on
+                  its own, so the purchase/download action at the top stays visible and clickable. */}
               <aside className="hidden min-w-0 lg:block">
-                <div className="no-scrollbar sticky top-24 space-y-5 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-1">
+                <div className="sticky top-24 space-y-5">
                   {purchaseCard}
                   {sellerCard}
                   <SharePanel

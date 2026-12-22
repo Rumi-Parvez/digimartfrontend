@@ -64,7 +64,7 @@ function CheckoutContent() {
                   ? isFree
                     ? "Free order confirmed with no payment required."
                     : "Your payment was verified and your downloads are unlocked."
-                  : "Continue to Stripe's secure hosted checkout to unlock your downloads."}
+                  : "Continue to secure checkout with Stripe or SSLCommerz to unlock your downloads."}
               </p>
             </div>
           </div>

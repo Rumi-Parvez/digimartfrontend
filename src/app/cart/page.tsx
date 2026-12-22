@@ -368,8 +368,9 @@ export default function CartPage() {
                   <span>Continue to Payment</span>
                 </button>
                 <p className="text-[11px] leading-relaxed text-neutral-500">
-                  Paid items are completed on Stripe&apos;s secure hosted checkout. Free items unlock
-                  instantly with no payment. Prices and totals are recalculated server-side.
+                  Paid items are completed on Stripe or SSLCommerz&apos;s secure hosted checkout.
+                  Free items unlock instantly with no payment. Prices and totals are recalculated
+                  server-side.
                 </p>
               </div>
             </div>
