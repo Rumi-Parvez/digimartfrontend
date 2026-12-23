@@ -413,11 +413,11 @@ function PaymentContent() {
 
   return (
     <>
-      <main className="w-full flex-1 px-5 py-10 sm:px-8 lg:px-12 lg:py-12 xl:px-16">
+      <main className="w-full min-w-0 flex-1 overflow-x-hidden px-3 py-6 sm:px-6 sm:py-8 md:px-8 lg:px-12 lg:py-12 xl:px-16">
         {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
-        className="mb-8 flex flex-wrap items-center gap-2 text-xs text-neutral-500"
+        className="mb-6 flex flex-wrap items-center gap-2 text-xs text-neutral-500 sm:mb-8"
       >
         <Link href="/" className="hover:text-black">
           Home
@@ -432,13 +432,13 @@ function PaymentContent() {
 
       {/* Header */}
       <MotionReveal y={14}>
-        <div className="mb-8 flex flex-col gap-3 border-b border-neutral-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="mb-6 flex min-w-0 flex-col gap-3 border-b border-neutral-200 pb-5 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:pb-6">
           <div>
             <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#ed6507]">
               <Lock className="h-3.5 w-3.5" />
               Secure Checkout
             </span>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-black">
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-black sm:text-3xl">
               Complete your order
             </h1>
             <p className="mt-1 max-w-2xl text-sm text-neutral-500">
@@ -461,30 +461,30 @@ function PaymentContent() {
           <div className="h-80 animate-pulse rounded-2xl bg-neutral-100 lg:col-span-5" />
         </div>
       ) : !isAuthenticated ? (
-        <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-16 text-center">
+        <div className="rounded-2xl border border-neutral-200 bg-white px-4 py-10 text-center sm:px-6 sm:py-16">
           <Lock className="mx-auto mb-3 h-9 w-9 text-neutral-300" />
           <h2 className="text-lg font-bold text-black">Log in to continue payment</h2>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-neutral-500">
             Only the buyer who placed the order can pay for it and download the files.
           </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <Link
               href={`/login?redirect=${encodeURIComponent(loginRedirect)}`}
-              className="inline-flex items-center gap-2 rounded-full bg-[#ed6507] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#d95804]"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#ed6507] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#d95804] sm:w-auto"
             >
               <span>Log in to pay</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             <Link
               href="/products"
-              className="rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-neutral-50"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-neutral-50 sm:w-auto"
             >
               Explore Products
             </Link>
           </div>
         </div>
       ) : role !== "buyer" ? (
-        <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-16 text-center">
+        <div className="rounded-2xl border border-neutral-200 bg-white px-4 py-10 text-center sm:px-6 sm:py-16">
           <AlertCircle className="mx-auto mb-3 h-9 w-9 text-neutral-300" />
           <h2 className="text-lg font-bold text-black">Buyer accounts only</h2>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-neutral-500">
@@ -493,7 +493,7 @@ function PaymentContent() {
           </p>
           <Link
             href={role === "seller" ? "/dashboard/seller" : "/dashboard/admin"}
-            className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#0a0a0a] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#ed6507]"
+            className="mt-6 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#0a0a0a] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#ed6507] sm:w-auto"
           >
             Go to your dashboard
           </Link>
@@ -504,13 +504,13 @@ function PaymentContent() {
           <div className="h-80 animate-pulse rounded-2xl bg-neutral-100 lg:col-span-5" />
         </div>
       ) : orderQuery.isError && orderIdParam ? (
-        <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-16 text-center">
+        <div className="rounded-2xl border border-neutral-200 bg-white px-4 py-10 text-center sm:px-6 sm:py-16">
           <Package className="mx-auto mb-3 h-10 w-10 text-neutral-300" />
           <h2 className="text-lg font-bold text-black">Order not found</h2>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-neutral-500">
             {getErrorMessage(orderQuery.error, "We could not load this order.")}
           </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <Link
               href="/dashboard/buyer/purchases"
               className="rounded-full bg-[#ed6507] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#d95804]"
@@ -519,21 +519,21 @@ function PaymentContent() {
             </Link>
             <Link
               href="/products"
-              className="rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-neutral-50"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-neutral-50 sm:w-auto"
             >
               Explore Products
             </Link>
           </div>
         </div>
       ) : !order ? (
-        <div className="rounded-2xl border border-neutral-200 bg-white px-6 py-16 text-center">
+        <div className="rounded-2xl border border-neutral-200 bg-white px-4 py-10 text-center sm:px-6 sm:py-16">
           <CheckCircle2 className="mx-auto mb-3 h-10 w-10 text-neutral-300" />
           <h2 className="text-lg font-bold text-black">No order awaiting payment</h2>
           <p className="mx-auto mt-1.5 max-w-md text-sm text-neutral-500">
             You have no pending, failed, or cancelled orders. Free products are unlocked instantly
             from their product page.
           </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center">
             <Link
               href="/products"
               className="rounded-full bg-[#ed6507] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#d95804]"
@@ -542,7 +542,7 @@ function PaymentContent() {
             </Link>
             <Link
               href="/dashboard/buyer/purchases"
-              className="rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-neutral-50"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-neutral-50 sm:w-auto"
             >
               View My Purchases
             </Link>
@@ -550,7 +550,7 @@ function PaymentContent() {
         </div>
       ) : isPaid ? (
         <div className="mx-auto max-w-2xl space-y-5">
-          <div className="rounded-2xl border border-emerald-200 bg-white p-6 text-center sm:p-8">
+          <div className="rounded-2xl border border-emerald-200 bg-white p-4 text-center sm:p-8">
             <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-8 ring-emerald-50/60">
               <CheckCircle2 className="h-8 w-8" />
             </span>
@@ -558,7 +558,7 @@ function PaymentContent() {
               <ShieldCheck className="h-3.5 w-3.5" />
               Already purchased
             </span>
-            <h2 className="mt-1 text-2xl font-bold tracking-tight text-black sm:text-3xl">
+            <h2 className="mt-1 break-words text-xl font-bold tracking-tight text-black sm:text-3xl">
               {paidIsFree ? "This order is already confirmed" : "This order is already paid"}
             </h2>
             <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-neutral-500">
@@ -567,26 +567,26 @@ function PaymentContent() {
               There is nothing more to pay — duplicate checkout is blocked and your digital
               downloads are unlocked anytime.
             </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-6 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:flex-wrap sm:items-center">
               <Link
                 href={paymentResultHref("success", order.orderId, {
                   gateway: order.payment?.gateway,
                 })}
-                className="inline-flex items-center gap-2 rounded-full bg-[#ed6507] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#d95804]"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#ed6507] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#d95804] sm:w-auto"
               >
                 <span>Open confirmation &amp; downloads</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <Link
                 href="/dashboard/buyer/downloads"
-                className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-neutral-50"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-4 py-2.5 text-xs font-semibold text-black hover:bg-neutral-50 sm:w-auto sm:px-5"
               >
                 <Download className="h-3.5 w-3.5" />
                 <span>Go to My Downloads</span>
               </Link>
               <Link
                 href="/dashboard/buyer/purchases"
-                className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-neutral-50"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-4 py-2.5 text-xs font-semibold text-black hover:bg-neutral-50 sm:w-auto sm:px-5"
               >
                 <span>My Purchases</span>
               </Link>
@@ -603,10 +603,10 @@ function PaymentContent() {
                 {paidIsFree ? "Confirmed" : "Paid"}
               </span>
             </div>
-            <div className="grid gap-3 p-4 text-xs sm:grid-cols-2 sm:p-5">
+            <div className="grid min-w-0 gap-3 p-3 text-xs sm:grid-cols-2 sm:p-5">
               <div className="rounded-xl border border-neutral-200 bg-[#fafafa] p-3.5">
                 <p className="text-neutral-500">Order Reference</p>
-                <div className="mt-1 flex items-center gap-1.5 font-mono font-semibold text-black">
+                <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 font-mono font-semibold text-black">
                   <span>{order.orderId}</span>
                   <CopyButton value={order.orderId} label="Order ID copied" />
                 </div>
@@ -640,7 +640,7 @@ function PaymentContent() {
                 <p className="text-neutral-500">
                   {paidIsFree ? "Confirmation Reference" : "Transaction ID"}
                 </p>
-                <div className="mt-1 flex items-center gap-1.5 font-mono text-[11px] font-semibold text-black sm:text-xs">
+                <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5 font-mono text-[11px] font-semibold text-black sm:text-xs">
                   <span className="break-all">{paidReference}</span>
                   {order.payment?.transactionId && (
                     <CopyButton
@@ -653,7 +653,7 @@ function PaymentContent() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-neutral-200 bg-white p-5">
+          <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
             <div className="flex items-center justify-between gap-3">
               <h3 className="text-sm font-bold text-black">
                 Purchased items ({order.items.length})
@@ -666,7 +666,7 @@ function PaymentContent() {
               {order.items.map((item) => (
                 <div
                   key={item.productId}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-neutral-100 bg-[#fafafa] p-3"
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-100 bg-[#fafafa] p-3"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-neutral-200 bg-white">
@@ -701,7 +701,7 @@ function PaymentContent() {
           </div>
         </div>
       ) : (
-        <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
+        <div className="grid min-w-0 grid-cols-1 gap-6 sm:gap-8 lg:grid-cols-12 lg:gap-10">
           {/* Left: status + payment method panel */}
           <div className="space-y-6 lg:col-span-7">
             {!orderIdParam && payableOrders.length > 1 && (
@@ -761,16 +761,16 @@ function PaymentContent() {
 
             {/* Billing account */}
             <MotionReveal>
-              <div className="rounded-2xl border border-neutral-200 bg-white p-6 space-y-4">
+              <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6">
                 <h2 className="text-sm font-bold text-black">Billing Account</h2>
                 <div className="grid gap-4 text-xs sm:grid-cols-2">
                   <div className="rounded-xl border border-neutral-200 bg-[#fafafa] p-3.5">
                     <p className="text-neutral-500">Customer Name</p>
-                    <p className="mt-1 font-semibold text-black">{user?.name || "—"}</p>
+                    <p className="mt-1 break-words font-semibold text-black">{user?.name || "—"}</p>
                   </div>
                   <div className="rounded-xl border border-neutral-200 bg-[#fafafa] p-3.5">
                     <p className="text-neutral-500">Email Address</p>
-                    <p className="mt-1 truncate font-semibold text-black">{user?.email || "—"}</p>
+                    <p className="mt-1 break-all font-semibold text-black">{user?.email || "—"}</p>
                   </div>
                 </div>
               </div>
@@ -778,7 +778,7 @@ function PaymentContent() {
 
             {/* Payment method */}
             <MotionReveal delay={0.06}>
-              <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-6">
+              <div className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-sm font-bold text-black">Payment Method</h2>
                   <span
@@ -842,7 +842,7 @@ function PaymentContent() {
                             disabled={!enabled || isBusy}
                             onClick={() => setSelectedGateway(id)}
                             className={cn(
-                              "flex w-full items-start gap-3 rounded-xl border p-3.5 text-left transition-all sm:items-center sm:gap-4 sm:p-4",
+                              "flex w-full min-w-0 items-start gap-2.5 rounded-xl border p-3 text-left transition-all sm:items-center sm:gap-4 sm:p-4",
                               selected
                                 ? "border-[#ed6507] bg-[#ed6507]/[0.04] ring-1 ring-[#ed6507]"
                                 : "border-neutral-200 bg-white hover:border-neutral-400",
@@ -863,14 +863,14 @@ function PaymentContent() {
                               <Check className="h-3 w-3" strokeWidth={3} />
                             </span>
 
-                            <span className="flex h-12 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white sm:h-14 sm:w-32">
+                            <span className="flex h-11 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-neutral-200 bg-white sm:h-14 sm:w-32">
                               {id === "stripe" ? (
                                 <Image
                                   src={stripeLogo}
                                   alt="Stripe"
                                   width={769}
                                   height={537}
-                                  className="h-[84px] w-[120px] max-w-none object-contain sm:h-[96px] sm:w-[138px]"
+                                  className="h-[52px] w-[84px] max-w-none object-contain sm:h-[96px] sm:w-[138px]"
                                 />
                               ) : (
                                 <Image
@@ -878,7 +878,7 @@ function PaymentContent() {
                                   alt="SSLCommerz"
                                   width={280}
                                   height={280}
-                                  className="h-[104px] w-[104px] max-w-none object-contain sm:h-[120px] sm:w-[120px]"
+                                  className="h-[68px] w-[88px] max-w-none object-contain sm:h-[120px] sm:w-[120px]"
                                 />
                               )}
                             </span>
@@ -983,7 +983,7 @@ function PaymentContent() {
 
             {/* How it works */}
             <MotionReveal delay={0.1}>
-              <div className="rounded-2xl border border-neutral-200 bg-white p-6">
+              <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6">
                 <h2 className="text-sm font-bold text-black">How payment works</h2>
                 <ol className="mt-4 space-y-3 text-xs text-neutral-600">
                   {howItWorksSteps.map((step, idx) => (
@@ -1002,8 +1002,8 @@ function PaymentContent() {
           {/* Right: live order summary */}
           <div className="lg:col-span-5">
             <MotionReveal delay={0.08}>
-              <div className="sticky top-24 rounded-2xl border border-neutral-200 bg-white p-6 space-y-5">
-                <div className="flex items-center justify-between border-b border-neutral-200 pb-4">
+              <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6 lg:sticky lg:top-24 lg:space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 pb-4">
                   <div>
                     <p className="text-xs text-neutral-500">Order Reference</p>
                     <div className="mt-0.5 flex items-center gap-1.5 font-mono text-sm font-bold text-black">
@@ -1021,7 +1021,7 @@ function PaymentContent() {
                   {order.items.map((item) => (
                     <div
                       key={item.productId}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-neutral-100 bg-[#fafafa] p-3"
+                      className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-100 bg-[#fafafa] p-3"
                     >
                       <div className="flex min-w-0 items-center gap-3">
                         <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-neutral-200 bg-white">
@@ -1081,18 +1081,18 @@ function PaymentContent() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="flex items-baseline justify-between gap-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 sm:gap-3">
                     <span className="text-sm font-bold text-black">
                       Total Due{payableBdt !== null ? " (BDT)" : ""}
                     </span>
-                    <span className="text-2xl font-bold tracking-tight text-[#ed6507]">
+                    <span className="text-xl font-bold tracking-tight text-[#ed6507] sm:text-2xl">
                       {payableBdt !== null
                         ? formatMoney(payableBdt, "BDT")
                         : formatMoney(order.totalAmount, order.currency || "USD")}
                     </span>
                   </div>
                   {payableBdt !== null && (
-                    <p className="text-right text-[11px] leading-relaxed text-neutral-500">
+                    <p className="break-words text-left text-[11px] leading-relaxed text-neutral-500 sm:text-right">
                       Order total {formatMoney(order.totalAmount, order.currency || "USD")} · charged
                       in BDT by SSLCommerz
                       {sslCommerzRate !== null
@@ -1175,9 +1175,9 @@ function PaymentContent() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-white/85 px-5 backdrop-blur-sm"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-white/85 px-3 py-4 backdrop-blur-sm sm:px-5"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-6 text-center shadow-xl">
+          <div className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-4 text-center shadow-xl sm:p-6">
             <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#ed6507]/10 text-[#ed6507]">
               <RefreshCw className="h-5 w-5 animate-spin" />
             </span>
