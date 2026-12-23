@@ -1,5 +1,12 @@
-import { PaymentResultPage } from "@/components/payment/payment-result-page";
+import { redirectToPaymentResult } from "@/lib/payment-result-redirect";
 
-export default function PaymentCancelledPage() {
-  return <PaymentResultPage kind="cancelled" />;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+/** Legacy cancelled result route -> canonical `/payment?result=cancel` popup. */
+export default async function PaymentCancelledRedirect({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  redirectToPaymentResult("cancel", await searchParams);
 }

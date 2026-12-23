@@ -1,5 +1,12 @@
-import { PaymentResultPage } from "@/components/payment/payment-result-page";
+import { redirectToPaymentResult } from "@/lib/payment-result-redirect";
 
-export default function PaymentFailedPage() {
-  return <PaymentResultPage kind="failed" />;
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+/** Legacy failed result route -> canonical `/payment?result=fail` popup. */
+export default async function PaymentFailedRedirect({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  redirectToPaymentResult("fail", await searchParams);
 }

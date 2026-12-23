@@ -48,6 +48,8 @@ export default function BuyerPurchasesPage() {
       const res = await api.get<ApiResponse<BuyerOrder[]>>("/dashboard/buyer/purchases?limit=25");
       return res.data.data;
     },
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
   const cancelMutation = useMutation({
@@ -248,7 +250,7 @@ export default function BuyerPurchasesPage() {
                 </span>
               </div>
 
-              {selected.status === "pending" && (
+              {!selectedPaid && selected.status === "pending" && (
                 <div className="space-y-2">
                   <Link
                     href={`/payment?orderId=${encodeURIComponent(selected.orderId)}`}
@@ -269,7 +271,7 @@ export default function BuyerPurchasesPage() {
                 </div>
               )}
 
-              {(selected.status === "failed" || selected.status === "cancelled") && (
+              {!selectedPaid && (selected.status === "failed" || selected.status === "cancelled") && (
                 <div className="space-y-2">
                   <Link
                     href={`/payment?orderId=${encodeURIComponent(selected.orderId)}`}

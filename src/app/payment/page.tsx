@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -13,6 +13,7 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  Download,
   Lock,
   Package,
   RefreshCw,
@@ -39,6 +40,7 @@ import {
   formatMoney,
   gatewayName,
   isPaymentResultKind,
+  paymentMethodLabel,
   paymentResultHref,
   type PaymentGatewayId,
 } from "@/lib/payment-gateways";
@@ -72,7 +74,11 @@ interface OrderDetail {
     gateway?: string | null;
     transactionId?: string | null;
     amount?: number;
+    /** Amount the gateway actually collected when it charges in another currency (SSLCommerz -> BDT). */
+    gatewayAmount?: number | null;
+    gatewayCurrency?: string | null;
     paidAt?: string | null;
+    validatedAt?: string | null;
     failureReason?: string | null;
     cancelReason?: string | null;
     cancelledAt?: string | null;
@@ -158,6 +164,8 @@ function PaymentContent() {
   });
 
   // When arriving without ?orderId=, offer the buyer's unpaid orders to pick from.
+  // Keep paid orders out of the picker and make the order detail fresh whenever the buyer
+  // returns to this tab after completing payment in another tab/window.
   const myOrdersQuery = useQuery({
     queryKey: ["orders", "me", "payable"],
     queryFn: async () => {
@@ -165,6 +173,8 @@ function PaymentContent() {
       return res.data.data;
     },
     enabled: isAuthenticated && role === "buyer" && !orderIdParam,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
   const payableOrders = useMemo(
@@ -180,10 +190,14 @@ function PaymentContent() {
   const orderQuery = useQuery({
     queryKey: ["orders", "detail", activeOrderId],
     queryFn: async () => {
-      const res = await api.get<ApiResponse<OrderDetail>>(`/orders/${activeOrderId}`);
+      const res = await api.get<ApiResponse<OrderDetail>>(
+        `/orders/${encodeURIComponent(activeOrderId || "")}`,
+      );
       return res.data.data;
     },
     enabled: Boolean(activeOrderId) && isAuthenticated && role === "buyer",
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
   const order = orderQuery.data;
@@ -230,6 +244,9 @@ function PaymentContent() {
       if (result.alreadyPaid) {
         toast.success("This order is already paid.");
         const paidGateway = result.gateway || order?.payment?.gateway;
+        if (result.order) {
+          queryClient.setQueryData(["orders", "detail", result.orderId], result.order);
+        }
         router.replace(
           paymentResultHref("success", result.orderId, { gateway: paidGateway }),
           { scroll: false },
@@ -238,11 +255,16 @@ function PaymentContent() {
       }
       if (result.free) {
         toast.success("Free order confirmed. Your download is ready.");
+        if (result.order) {
+          queryClient.setQueryData(["orders", "detail", result.orderId], result.order);
+        }
         router.replace(
           paymentResultHref("success", result.orderId, { gateway: "free" }),
           { scroll: false },
         );
+        return;
       }
+      setRedirecting(false);
     },
     onError: (err) => {
       setRedirecting(false);
@@ -253,6 +275,14 @@ function PaymentContent() {
   const isPaid = order?.status === "paid" || order?.payment?.status === "paid";
   const isFreeOrder = order ? order.totalAmount <= 0 || order.items.every((i) => i.unitPrice <= 0) : false;
   const isBusy = checkoutMutation.isPending || redirecting;
+
+  // If the browser restores this page from the back/forward cache after a hosted checkout
+  // attempt, do not leave the redirecting overlay stuck on screen.
+  useEffect(() => {
+    const resetRedirecting = () => setRedirecting(false);
+    window.addEventListener("pageshow", resetRedirecting);
+    return () => window.removeEventListener("pageshow", resetRedirecting);
+  }, []);
 
   // SSLCommerz collects in Bangladeshi Taka. The backend converts the USD order total at the
   // same server-configured rate and locks it at checkout; this is only the matching preview.
@@ -277,6 +307,15 @@ function PaymentContent() {
       ? "$0.00"
       : formatMoney(chargeAmount, chargeCurrency)
     : "";
+
+  // Already-paid order receipt (the payment form is replaced by this state and duplicate
+  // checkout is blocked server-side too).
+  const paidCurrency = order?.payment?.gatewayCurrency || order?.currency || "USD";
+  const paidIsFree = Boolean(order) && (order?.payment?.gateway === "free" || order?.totalAmount === 0);
+  const paidAmount = order?.payment?.gatewayAmount ?? order?.payment?.amount ?? order?.totalAmount ?? 0;
+  const paidChargeText = `${formatMoney(Number(paidAmount), paidCurrency)} ${paidCurrency.toUpperCase()}`;
+  const paidAtText = order?.payment?.paidAt ? new Date(order.payment.paidAt).toLocaleString() : "—";
+  const paidReference = order?.payment?.transactionId || "—";
 
   const loginRedirect = `/payment${orderIdParam ? `?orderId=${encodeURIComponent(orderIdParam)}` : ""}`;
 
@@ -459,33 +498,155 @@ function PaymentContent() {
           </div>
         </div>
       ) : isPaid ? (
-        <div className="mx-auto max-w-2xl rounded-2xl border border-neutral-200 bg-white p-8 text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#ed6507]/10 text-[#ed6507]">
-            <CheckCircle2 className="h-7 w-7" />
-          </span>
-          <h2 className="mt-4 text-xl font-bold tracking-tight text-black">
-            This order is already paid
-          </h2>
-          <p className="mt-1.5 text-sm text-neutral-500">
-            Order <span className="font-mono font-semibold text-black">{order.orderId}</span> is
-            confirmed. Your downloads are unlocked.
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <Link
-              href={paymentResultHref("success", order.orderId, {
-                gateway: order.payment?.gateway,
-              })}
-              className="inline-flex items-center gap-2 rounded-full bg-[#ed6507] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#d95804]"
-            >
-              <span>Open confirmation &amp; downloads</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-            <Link
-              href="/dashboard/buyer/downloads"
-              className="rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-neutral-50"
-            >
-              My Downloads
-            </Link>
+        <div className="mx-auto max-w-2xl space-y-5">
+          <div className="rounded-2xl border border-emerald-200 bg-white p-6 text-center sm:p-8">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-8 ring-emerald-50/60">
+              <CheckCircle2 className="h-8 w-8" />
+            </span>
+            <span className="mt-5 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Already purchased
+            </span>
+            <h2 className="mt-1 text-2xl font-bold tracking-tight text-black sm:text-3xl">
+              {paidIsFree ? "This order is already confirmed" : "This order is already paid"}
+            </h2>
+            <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-neutral-500">
+              {paidIsFree ? "This free order is" : "Payment for this order is verified and"} complete
+              for order <span className="font-mono font-semibold text-black">{order.orderId}</span>.
+              There is nothing more to pay — duplicate checkout is blocked and your digital
+              downloads are unlocked anytime.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <Link
+                href={paymentResultHref("success", order.orderId, {
+                  gateway: order.payment?.gateway,
+                })}
+                className="inline-flex items-center gap-2 rounded-full bg-[#ed6507] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#d95804]"
+              >
+                <span>Open confirmation &amp; downloads</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+              <Link
+                href="/dashboard/buyer/downloads"
+                className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-neutral-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>Go to My Downloads</span>
+              </Link>
+              <Link
+                href="/dashboard/buyer/purchases"
+                className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-black hover:bg-neutral-50"
+              >
+                <span>My Purchases</span>
+              </Link>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-neutral-200 bg-white">
+            <div className="flex items-center justify-between gap-2 border-b border-neutral-200 px-5 py-3.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
+                Payment receipt
+              </h3>
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                <CheckCircle2 className="h-3 w-3" />
+                {paidIsFree ? "Confirmed" : "Paid"}
+              </span>
+            </div>
+            <div className="grid gap-3 p-4 text-xs sm:grid-cols-2 sm:p-5">
+              <div className="rounded-xl border border-neutral-200 bg-[#fafafa] p-3.5">
+                <p className="text-neutral-500">Order Reference</p>
+                <div className="mt-1 flex items-center gap-1.5 font-mono font-semibold text-black">
+                  <span>{order.orderId}</span>
+                  <CopyButton value={order.orderId} label="Order ID copied" />
+                </div>
+              </div>
+              <div className="rounded-xl border border-neutral-200 bg-[#fafafa] p-3.5">
+                <p className="text-neutral-500">{paidIsFree ? "Amount Due" : "Amount Paid"}</p>
+                <p className="mt-1 font-semibold text-black">
+                  {paidIsFree ? "Free — no payment required" : paidChargeText}
+                </p>
+                {!paidIsFree &&
+                  order.payment?.gatewayAmount != null &&
+                  order.payment?.gatewayCurrency &&
+                  order.payment.gatewayCurrency.toUpperCase() !==
+                    (order.currency || "USD").toUpperCase() && (
+                    <p className="mt-0.5 text-[11px] text-neutral-500">
+                      Order total {formatMoney(order.totalAmount, order.currency || "USD")}
+                    </p>
+                  )}
+              </div>
+              <div className="rounded-xl border border-neutral-200 bg-[#fafafa] p-3.5">
+                <p className="text-neutral-500">Payment Method</p>
+                <p className="mt-1 font-semibold text-black">
+                  {paidIsFree ? "Free claim (no payment)" : paymentMethodLabel(order.payment?.gateway)}
+                </p>
+              </div>
+              <div className="rounded-xl border border-neutral-200 bg-[#fafafa] p-3.5">
+                <p className="text-neutral-500">Paid At</p>
+                <p className="mt-1 font-semibold text-black">{paidAtText}</p>
+              </div>
+              <div className="rounded-xl border border-neutral-200 bg-[#fafafa] p-3.5 sm:col-span-2">
+                <p className="text-neutral-500">
+                  {paidIsFree ? "Confirmation Reference" : "Transaction ID"}
+                </p>
+                <div className="mt-1 flex items-center gap-1.5 font-mono text-[11px] font-semibold text-black sm:text-xs">
+                  <span className="break-all">{paidReference}</span>
+                  {order.payment?.transactionId && (
+                    <CopyButton
+                      value={order.payment.transactionId}
+                      label="Transaction ID copied"
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-neutral-200 bg-white p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-bold text-black">
+                Purchased items ({order.items.length})
+              </h3>
+              <span className="text-xs font-semibold text-black">
+                {formatMoney(order.totalAmount, order.currency || "USD")}
+              </span>
+            </div>
+            <div className="mt-3 space-y-2">
+              {order.items.map((item) => (
+                <div
+                  key={item.productId}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-neutral-100 bg-[#fafafa] p-3"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="relative h-12 w-16 shrink-0 overflow-hidden rounded-lg border border-neutral-200 bg-white">
+                      {item.thumbnail ? (
+                        <Image
+                          src={item.thumbnail}
+                          alt={item.name}
+                          fill
+                          sizes="64px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-neutral-300">
+                          <Package className="h-4 w-4" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-black">{item.name}</p>
+                      <p className="truncate text-[11px] text-neutral-500">
+                        {item.fileType?.toUpperCase() || "ASSET"}
+                        {item.sellerName ? ` · by ${item.sellerName}` : ""}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-xs font-bold text-black">
+                    {item.unitPrice === 0 ? "Free" : `$${item.unitPrice.toFixed(2)}`}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       ) : (
@@ -959,9 +1120,35 @@ function PaymentContent() {
       )}
       </main>
 
+      {isBusy && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-white/85 px-5 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-neutral-200 bg-white p-6 text-center shadow-xl">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#ed6507]/10 text-[#ed6507]">
+              <RefreshCw className="h-5 w-5 animate-spin" />
+            </span>
+            <h2 className="mt-4 text-base font-bold text-black">
+              {redirecting
+                ? `Redirecting to ${gatewayLabel ?? "secure checkout"}…`
+                : isFreeOrder
+                  ? "Confirming your free order…"
+                  : `Preparing ${gatewayLabel ?? "secure"} checkout…`}
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-neutral-500">
+              {redirecting
+                ? `Complete your payment on ${gatewayLabel ?? "the provider"}'s secure hosted page. You will return to Digimart automatically with a confirmation popup.`
+                : "We are locking your server-verified order total and opening the hosted payment page. Please keep this window open."}
+            </p>
+          </div>
+        </div>
+      )}
+
       {resultKind ? (
         <PaymentResultDialog
-          key={`${resultKind}:${orderIdParam ?? ""}`}
+          key={`${resultKind}:${orderIdParam ?? ""}:${sessionIdParam ?? ""}:${reasonParam ?? ""}`}
           kind={resultKind}
           orderId={orderIdParam}
           sessionId={sessionIdParam || undefined}

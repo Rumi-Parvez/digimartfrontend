@@ -1,18 +1,12 @@
-import { redirect } from "next/navigation";
+import { redirectToPaymentResult } from "@/lib/payment-result-redirect";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
+/** Legacy fail alias -> canonical `/payment?result=fail` popup. */
 export default async function LegacyPaymentFailRedirect({
   searchParams,
 }: {
   searchParams: SearchParams;
 }) {
-  const params = await searchParams;
-  const qs = new URLSearchParams();
-  for (const key of ["orderId", "gateway", "reason"]) {
-    const raw = params[key];
-    const value = Array.isArray(raw) ? raw[0] : raw;
-    if (value) qs.set(key, value);
-  }
-  redirect(`/payment/failed${qs.toString() ? `?${qs.toString()}` : ""}`);
+  redirectToPaymentResult("fail", await searchParams);
 }

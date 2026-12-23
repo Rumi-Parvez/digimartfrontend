@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -116,6 +116,14 @@ const ACCENT_BTN =
 
 const OUTLINE_BTN =
   "inline-flex items-center justify-center gap-2 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-xs font-semibold text-black transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ed6507] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+
+/**
+ * Stripe's redirect can arrive a moment before the session reads back as `paid` in some
+ * sandbox / delayed payment flows. Poll a few times with short backoff so the popup settles
+ * quickly instead of making the buyer click "Check again".
+ */
+const MAX_AUTO_CHECKS = 4;
+const AUTO_CHECK_DELAYS_MS = [1200, 1800, 2500, 3500];
 
 function amountText(amount: number, currency?: string | null) {
   const code = (currency || "USD").toUpperCase();
@@ -258,6 +266,7 @@ export function PaymentResultDialog({
   const reduceMotion = useReducedMotion();
   const { isAuthenticated, isLoading: authLoading, role } = useCurrentUser();
   const attemptedRef = useRef(false);
+  const [autoChecks, setAutoChecks] = useState(0);
 
   const currentPath = `${pathname || "/payment"}${
     searchParams.toString() ? `?${searchParams.toString()}` : ""
@@ -282,9 +291,12 @@ export function PaymentResultDialog({
     onSuccess: (data) => {
       invalidateResultQueries();
       if (data.paid) {
+        // Reflect the paid state immediately on the payment page underneath the popup, then
+        // let the invalidation refresh the remaining order/dashboard views.
+        if (orderId && data.order) {
+          queryClient.setQueryData(["orders", "detail", orderId], data.order);
+        }
         toast.success("Payment verified — your downloads are unlocked.");
-      } else {
-        toast.info(`Payment is still being confirmed by ${gatewayName(data.gateway || gateway)}.`);
       }
     },
     onError: (err) => {
@@ -375,10 +387,31 @@ export function PaymentResultDialog({
     cancelMutation.mutate();
   }, [canCall, kind, verifyMutation, failMutation, cancelMutation]);
 
+  const verifyIsPending = verifyMutation.isPending;
+  const verifyIsSuccess = verifyMutation.isSuccess;
+  const verifyPaid = verifyMutation.data?.paid;
+  const verifyMutate = verifyMutation.mutate;
+
+  // While a successful return is not yet marked paid, keep checking automatically for a few
+  // short intervals (shows a live loading state instead of a dead end).
+  useEffect(() => {
+    if (kind !== "success" || !canCall) return;
+    if (!verifyIsSuccess || verifyIsPending || verifyPaid !== false) return;
+    if (autoChecks >= MAX_AUTO_CHECKS) return;
+    const delay = AUTO_CHECK_DELAYS_MS[autoChecks] ?? 2500;
+    const timer = window.setTimeout(() => {
+      setAutoChecks((count) => count + 1);
+      verifyMutate();
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [kind, canCall, verifyIsSuccess, verifyIsPending, verifyPaid, autoChecks, verifyMutate]);
+
   const retry = () => {
     attemptedRef.current = true;
-    if (kind === "success") verifyMutation.mutate();
-    else if (kind === "fail") failMutation.mutate();
+    if (kind === "success") {
+      setAutoChecks(0);
+      verifyMutation.mutate();
+    } else if (kind === "fail") failMutation.mutate();
     else cancelMutation.mutate();
   };
 
@@ -562,23 +595,53 @@ export function PaymentResultDialog({
   } else if (kind === "success" && verifyMutation.data) {
     const data = verifyMutation.data;
     if (!data.paid) {
+      const autoChecking = autoChecks < MAX_AUTO_CHECKS;
       body = (
         <DialogState
-          icon={<Clock className="h-7 w-7" />}
-          iconClassName="bg-amber-50 text-amber-600"
-          eyebrow="Payment pending"
-          eyebrowClassName="text-amber-600"
-          eyebrowIcon={<Clock className="h-3.5 w-3.5" />}
-          title="Payment is still processing"
+          icon={
+            verifyMutation.isPending || autoChecking ? (
+              <Loader2 className="h-7 w-7 animate-spin" />
+            ) : (
+              <Clock className="h-7 w-7" />
+            )
+          }
+          iconClassName={
+            verifyMutation.isPending || autoChecking
+              ? "bg-[#ed6507]/10 text-[#ed6507]"
+              : "bg-amber-50 text-amber-600"
+          }
+          eyebrow={verifyMutation.isPending || autoChecking ? "Finalizing payment" : "Payment pending"}
+          eyebrowClassName={verifyMutation.isPending || autoChecking ? "text-[#ed6507]" : "text-amber-600"}
+          eyebrowIcon={
+            verifyMutation.isPending || autoChecking ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Clock className="h-3.5 w-3.5" />
+            )
+          }
+          title={
+            verifyMutation.isPending
+              ? "Confirming your payment…"
+              : autoChecking
+                ? "Finalizing your payment…"
+                : "Payment is still processing"
+          }
           description={
             <>
               {gatewayName(data.gateway || gateway)} has not confirmed this payment yet (status:{" "}
               <span className="font-semibold text-black">
                 {data.gatewayStatus || data.stripePaymentStatus || "pending"}
               </span>
-              ). Some payment methods take a few minutes to clear. Your order{" "}
-              <span className="font-mono font-semibold text-black">{data.order.orderId}</span> stays
-              reserved — check again shortly.
+              ).{" "}
+              {autoChecking
+                ? "Some payment methods take a few moments to clear — we are checking again automatically and will unlock your downloads as soon as it confirms."
+                : "Some payment methods take a few minutes to clear. Your order"}{" "}
+              {!autoChecking && (
+                <>
+                  <span className="font-mono font-semibold text-black">{data.order.orderId}</span>{" "}
+                  stays reserved — check again shortly.
+                </>
+              )}
             </>
           }
         >
@@ -589,8 +652,10 @@ export function PaymentResultDialog({
               disabled={verifyMutation.isPending}
               className={ACCENT_BTN}
             >
-              <RefreshCw className="h-3.5 w-3.5" />
-              <span>Check again</span>
+              <RefreshCw
+                className={cn("h-3.5 w-3.5", verifyMutation.isPending && "animate-spin")}
+              />
+              <span>{verifyMutation.isPending ? "Checking…" : "Check again now"}</span>
             </button>
             <Link href="/dashboard/buyer/purchases" className={OUTLINE_BTN}>
               My Purchases
