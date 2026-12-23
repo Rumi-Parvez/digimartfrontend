@@ -126,6 +126,8 @@ export default function CartPage() {
           status: string;
           totalAmount: number;
           payment?: { status?: string; gateway?: string | null };
+          reused?: boolean;
+          alreadyPaid?: boolean;
         }>
       >("/orders", {
         fromCart: true,
@@ -140,16 +142,39 @@ export default function CartPage() {
       void queryClient.invalidateQueries({ queryKey: ["cart"] });
       void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
       void queryClient.invalidateQueries({ queryKey: ["buyer", "purchases"] });
+      const paid = order.status === "paid" && order.payment?.status === "paid";
       const settledFree =
-        order.status === "paid" &&
-        order.payment?.status === "paid" &&
+        paid &&
         (order.payment?.gateway === "free" || Number(order.totalAmount) <= 0);
       if (settledFree) {
-        toast.success("Free order confirmed — your downloads are ready");
+        toast.success(
+          order.reused
+            ? "Your free order is already confirmed — opening your download."
+            : "Free order confirmed — your downloads are ready"
+        );
         router.push(paymentResultHref("success", order.orderId, { gateway: "free" }));
         return;
       }
-      toast.success(`Order ${order.orderId} created — continue to secure payment`);
+      if (paid) {
+        toast.success(
+          order.alreadyPaid
+            ? `Order ${order.orderId} is already paid — opening your receipt.`
+            : "Payment already verified — opening your receipt."
+        );
+        router.push(
+          paymentResultHref("success", order.orderId, {
+            gateway: order.payment?.gateway,
+          })
+        );
+        return;
+      }
+      if (order.reused) {
+        toast.info(
+          `Existing order ${order.orderId} found — continue payment on the same order.`
+        );
+      } else {
+        toast.success(`Order ${order.orderId} created — continue to secure payment`);
+      }
       router.push(`/payment?orderId=${encodeURIComponent(order.orderId)}`);
     },
     onError: (err) => toast.error(getErrorMessage(err)),

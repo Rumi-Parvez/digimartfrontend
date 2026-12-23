@@ -237,7 +237,9 @@ function PaymentContent() {
       void queryClient.invalidateQueries({ queryKey: ["public", "product-access"] });
       if (result.url) {
         setRedirecting(true);
-        toast.success(`Redirecting to ${gatewayName(result.gateway, "secure")} checkout…`);
+        toast.success(`Redirecting to ${gatewayName(result.gateway, "secure")} checkout…`, {
+          id: "payment-redirect",
+        });
         window.location.assign(result.url);
         return;
       }
@@ -276,13 +278,62 @@ function PaymentContent() {
   const isFreeOrder = order ? order.totalAmount <= 0 || order.items.every((i) => i.unitPrice <= 0) : false;
   const isBusy = checkoutMutation.isPending || redirecting;
 
-  // If the browser restores this page from the back/forward cache after a hosted checkout
-  // attempt, do not leave the redirecting overlay stuck on screen.
+  // Returning to this page from a hosted checkout (browser Back/Forward, bfcache restore, tab
+  // switch, or a back_forward reload) must always show the server's real order status — never a
+  // stale pre-redirect snapshot or a stuck "Redirecting…" overlay.
+  const canRefetchOrder = Boolean(activeOrderId) && isAuthenticated && role === "buyer";
+  const canRefetchMyOrders = !orderIdParam && isAuthenticated && role === "buyer";
+  const { refetch: refetchOrder } = orderQuery;
+  const { refetch: refetchPayableOrders } = myOrdersQuery;
   useEffect(() => {
-    const resetRedirecting = () => setRedirecting(false);
-    window.addEventListener("pageshow", resetRedirecting);
-    return () => window.removeEventListener("pageshow", resetRedirecting);
-  }, []);
+    let leftPage = false;
+    const refreshFromServer = () => {
+      setRedirecting(false);
+      toast.dismiss("payment-redirect");
+      void queryClient.invalidateQueries({ queryKey: ["orders"] });
+      void queryClient.invalidateQueries({ queryKey: ["buyer"] });
+      void queryClient.invalidateQueries({ queryKey: ["public", "product-access"] });
+      void queryClient.invalidateQueries({ queryKey: ["notifications"] });
+      if (canRefetchOrder) void refetchOrder();
+      if (canRefetchMyOrders) void refetchPayableOrders();
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      setRedirecting(false);
+      toast.dismiss("payment-redirect");
+      const navigation = performance.getEntriesByType("navigation")[0] as
+        | PerformanceNavigationTiming
+        | undefined;
+      if (event.persisted || navigation?.type === "back_forward" || leftPage) {
+        leftPage = false;
+        refreshFromServer();
+      }
+    };
+    const onPopState = () => refreshFromServer();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        leftPage = true;
+        return;
+      }
+      if (leftPage) {
+        leftPage = false;
+        refreshFromServer();
+      }
+    };
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("popstate", onPopState);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("popstate", onPopState);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [
+    queryClient,
+    canRefetchOrder,
+    canRefetchMyOrders,
+    refetchOrder,
+    refetchPayableOrders,
+  ]);
 
   // SSLCommerz collects in Bangladeshi Taka. The backend converts the USD order total at the
   // same server-configured rate and locks it at checkout; this is only the matching preview.

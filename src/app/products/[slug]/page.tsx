@@ -123,6 +123,10 @@ interface CreatedOrder {
     status?: string;
     gateway?: string | null;
   };
+  /** True when an existing order for this buyer/product was returned instead of a new one. */
+  reused?: boolean;
+  /** True when the reused order was already paid (or settled as a free claim). */
+  alreadyPaid?: boolean;
 }
 
 function formatShortDate(value?: string | null) {
@@ -342,6 +346,14 @@ export default function ProductDetailPage() {
         queryKey: ["public", "product-access", slug],
       });
 
+      void queryClient.invalidateQueries({
+        queryKey: ["orders"],
+      });
+
+      void queryClient.invalidateQueries({
+        queryKey: ["notifications"],
+      });
+
       const settledFree =
         order.status === "paid" &&
         order.payment?.status === "paid" &&
@@ -363,12 +375,28 @@ export default function ProductDetailPage() {
         order.status === "paid" &&
         order.payment?.status === "paid"
       ) {
-        router.push(paymentResultHref("success", order.orderId));
+        toast.success(
+          order.reused || order.alreadyPaid
+            ? `Order ${order.orderId} is already paid — opening your receipt.`
+            : "Payment already verified — opening your receipt."
+        );
+
+        router.push(
+          paymentResultHref("success", order.orderId, {
+            gateway: order.payment?.gateway,
+          })
+        );
 
         return;
       }
 
-      toast.success(`Order ${order.orderId} created`);
+      if (order.reused) {
+        toast.info(
+          `Existing order ${order.orderId} found — continue payment on the same order.`
+        );
+      } else {
+        toast.success(`Order ${order.orderId} created`);
+      }
 
       router.push(
         `/payment?orderId=${encodeURIComponent(order.orderId)}`

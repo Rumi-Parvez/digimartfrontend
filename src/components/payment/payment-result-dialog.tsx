@@ -368,6 +368,22 @@ export function PaymentResultDialog({
 
   const canCall = !authLoading && isAuthenticated && role === "buyer" && Boolean(orderId);
 
+  // A bfcache restore would otherwise keep the frozen verification result on screen. Re-check
+  // the real order/payment status with the server whenever this popup is restored.
+  useEffect(() => {
+    if (!canCall) return;
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      invalidateResultQueries();
+      if (kind === "success") verifyMutation.mutate();
+      else if (kind === "fail") failMutation.mutate();
+      else cancelMutation.mutate();
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mutations are stable; re-register only on kind/auth/order changes
+  }, [canCall, kind, orderId, queryClient]);
+
   useEffect(() => {
     if (!canCall || attemptedRef.current) return;
     if (kind === "success") {
