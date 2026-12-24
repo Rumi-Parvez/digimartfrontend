@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
+
 import {
   ArrowRight,
   ArrowUpRight,
@@ -71,81 +72,7 @@ export default function CreatorsPage() {
       <Navbar />
 
       <main className="w-full flex-1">
-        {/* Header */}
-        <section className="w-full px-5 pb-10 pt-12 sm:px-8 sm:pt-16 lg:px-12 xl:px-16">
-          <div className="grid items-end gap-8 lg:grid-cols-12">
-            <div className="min-w-0 lg:col-span-7">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ed6507]/30 bg-[#ed6507]/10 px-3 py-1 text-xs font-bold text-[#ed6507]">
-                <Users className="h-3.5 w-3.5" />
-                Creator Directory
-              </span>
-              <h1 className="mt-4 text-4xl font-extrabold tracking-tight text-black sm:text-5xl">
-                Meet the creators behind{" "}
-                <span className="text-[#ed6507]">DigiMart</span>
-              </h1>
-              <p className="mt-3 max-w-2xl text-base leading-relaxed text-neutral-600">
-                Discover independent designers, developers, writers and studios publishing digital
-                assets. Look for the orange{" "}
-                <span className="inline-flex translate-y-0.5 items-center gap-1 font-semibold text-black">
-                  verified badge
-                  <VerifiedBadge size="sm" />
-                </span>{" "}
-                — it is awarded only after DigiMart reviews a seller&apos;s verification request.
-              </p>
-
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                <Link
-                  href="/become-seller"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#ed6507] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#d95804]"
-                >
-                  <span>Become a Creator</span>
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/verification"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-sm font-semibold text-black transition-colors hover:border-[#ed6507] hover:text-[#ed6507]"
-                >
-                  <span>How verification works</span>
-                  <ArrowUpRight className="h-4 w-4" />
-                </Link>
-              </div>
-            </div>
-
-            {/* Trust panel */}
-            <div className="lg:col-span-5">
-              <div className="glass-panel rounded-3xl p-5 sm:p-6">
-                <div className="flex items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-[#ed6507]/10">
-                    <ShieldCheck className="h-5 w-5 text-[#ed6507]" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-extrabold text-black">
-                      The orange check means verified
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-neutral-600">
-                      A verified badge appears only beside sellers whose identity and business
-                      details were approved by the DigiMart review team.
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4">
-                  <p className="flex items-center gap-1.5 text-[11px] font-semibold text-neutral-500">
-                    <BadgeCheck className="h-3.5 w-3.5 text-[#ed6507]" />
-                    Admin-reviewed seller trust
-                  </p>
-                  <Link
-                    href="/verification"
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#ed6507] hover:underline"
-                  >
-                    <span>Verification details</span>
-                    <ArrowUpRight className="h-3 w-3" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
+       
         {/* Search + filters */}
         <section className="w-full px-5 sm:px-8 lg:px-12 xl:px-16">
           <div className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-[#fafafa] p-4 sm:flex-row sm:items-center sm:justify-between">
