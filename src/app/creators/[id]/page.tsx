@@ -317,13 +317,26 @@ export default function CreatorProfilePage() {
                   </div>
                   <div className="rounded-2xl border border-neutral-200 bg-white px-5 py-4">
                     <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
-                      <Star className="h-3.5 w-3.5 fill-[#ed6507] text-[#ed6507]" />
+                      {data.stats.avgRating > 0 ? (
+                        <Star className="h-3.5 w-3.5 fill-[#ed6507] text-[#ed6507]" />
+                      ) : (
+                        <Star className="h-3.5 w-3.5 text-neutral-300" />
+                      )}
                       Average rating
                     </p>
                     <p className="mt-1 flex items-center gap-2 text-2xl font-extrabold text-black">
-                      {data.stats.avgRating > 0 ? data.stats.avgRating.toFixed(1) : "New"}
-                      {data.stats.avgRating > 0 && (
-                        <span className="text-xs font-medium text-neutral-500">/ 5</span>
+                      {data.stats.avgRating > 0 ? (
+                        <>
+                          {data.stats.avgRating.toFixed(1)}
+                          <span className="text-xs font-medium text-neutral-500">/ 5</span>
+                        </>
+                      ) : (
+                        <span
+                          className="text-neutral-300"
+                          aria-label="No ratings yet"
+                        >
+                          —
+                        </span>
                       )}
                     </p>
                   </div>

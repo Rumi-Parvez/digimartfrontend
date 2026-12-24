@@ -201,13 +201,20 @@ export default function BuyerSavedPage() {
                       <span className="truncate">
                         {item.sellerStoreName || item.sellerName}
                       </span>
-                      {item.sellerVerified && <VerifiedBadge size="xs" />}
+                      {item.sellerVerified === true && <VerifiedBadge size="xs" />}
                     </span>
-                    <span>·</span>
-                    <span className="inline-flex shrink-0 items-center gap-0.5">
-                      <Star className="h-3 w-3 fill-[#ed6507] text-[#ed6507]" />
-                      {item.rating > 0 ? item.rating.toFixed(1) : "New"}
-                    </span>
+                    {item.reviewCount > 0 && item.rating > 0 && (
+                      <>
+                        <span>·</span>
+                        <span className="inline-flex shrink-0 items-center gap-0.5">
+                          <Star className="h-3 w-3 fill-[#ed6507] text-[#ed6507]" />
+                          {item.rating.toFixed(1)}
+                          <span className="text-neutral-400">
+                            ({item.reviewCount})
+                          </span>
+                        </span>
+                      </>
+                    )}
                   </div>
 
                   <div className="mt-auto flex items-center justify-between gap-2 pt-4">

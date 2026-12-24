@@ -26,7 +26,7 @@ export function CreatorsSection() {
   const { data, isLoading } = useHomeData();
   const prefersReduced = useReducedMotion();
   const creators = (data?.featuredCreators || []).slice(0, 8);
-  const verifiedCount = creators.filter((c) => c.verified).length;
+  const verifiedCount = creators.filter((c) => c.verified === true).length;
 
   return (
     <section
@@ -68,7 +68,7 @@ export function CreatorsSection() {
                       sizes="(max-width: 640px) 50vw, (max-width: 1024px) 25vw, 12vw"
                       className="object-cover transition-transform duration-300 group-hover:scale-105"
                     />
-                    {c.verified && (
+                    {c.verified === true && (
                       <span
                         title="Verified creator"
                         className="absolute left-2 top-2 inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#ed6507]/25 bg-white/95 shadow-xs"
@@ -76,17 +76,19 @@ export function CreatorsSection() {
                         <VerifiedBadge size="sm" />
                       </span>
                     )}
-                    <span className="absolute right-2 top-2 inline-flex items-center gap-0.5 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-black shadow-xs">
-                      <Star className="h-2.5 w-2.5 fill-[#ed6507] text-[#ed6507]" />
-                      {c.avgRating > 0 ? c.avgRating.toFixed(1) : "New"}
-                    </span>
+                    {c.avgRating > 0 && (
+                      <span className="absolute right-2 top-2 inline-flex items-center gap-0.5 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-black shadow-xs">
+                        <Star className="h-2.5 w-2.5 fill-[#ed6507] text-[#ed6507]" />
+                        {c.avgRating.toFixed(1)}
+                      </span>
+                    )}
                   </div>
                   <div className="p-2.5">
                     <p className="flex items-center gap-1 text-xs font-bold text-black">
                       <span className="truncate transition-colors group-hover:text-[#ed6507]">
                         {c.storeName || c.name}
                       </span>
-                      {c.verified && <VerifiedBadge size="xs" />}
+                      {c.verified === true && <VerifiedBadge size="xs" />}
                     </p>
                     <p className="truncate text-[10px] text-neutral-500">
                       {c.productsCount} assets · {c.totalSales} sales

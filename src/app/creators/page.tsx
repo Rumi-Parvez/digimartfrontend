@@ -384,10 +384,19 @@ export default function CreatorsPage() {
                       </p>
                     </div>
                     <div className="rounded-xl bg-neutral-50 px-2 py-2">
-                      <p className="flex items-center justify-center gap-1 text-sm font-extrabold text-black">
-                        <Star className="h-3.5 w-3.5 fill-[#ed6507] text-[#ed6507]" />
-                        {c.avgRating > 0 ? c.avgRating.toFixed(1) : "New"}
-                      </p>
+                      {c.avgRating > 0 ? (
+                        <p className="flex items-center justify-center gap-1 text-sm font-extrabold text-black">
+                          <Star className="h-3.5 w-3.5 fill-[#ed6507] text-[#ed6507]" />
+                          {c.avgRating.toFixed(1)}
+                        </p>
+                      ) : (
+                        <p
+                          className="text-sm font-extrabold text-neutral-300"
+                          aria-label="No ratings yet"
+                        >
+                          —
+                        </p>
+                      )}
                       <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wide text-neutral-500">
                         Rating
                       </p>

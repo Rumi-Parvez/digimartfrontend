@@ -404,8 +404,10 @@ export function HeroSection() {
                                   {p.name}
                                 </p>
                                 <p className="flex min-w-0 items-center gap-1 truncate text-[10px] text-neutral-400">
-                                  <span className="truncate">by {p.sellerName}</span>
-                                  {p.sellerVerified && <VerifiedBadge size="xs" />}
+                                  <span className="truncate">
+                                    by {p.sellerStoreName || p.sellerName}
+                                  </span>
+                                  {p.sellerVerified === true && <VerifiedBadge size="xs" />}
                                 </p>
                               </div>
                             </div>
@@ -419,10 +421,22 @@ export function HeroSection() {
                             </span>
                           </td>
                           <td className="py-3 pr-3">
-                            <span className="inline-flex items-center gap-1 font-semibold text-black">
-                              <Star className="h-3 w-3 fill-[#ed6507] text-[#ed6507]" />
-                              {p.rating > 0 ? p.rating.toFixed(1) : "New"}
-                            </span>
+                            {p.reviewCount > 0 && p.rating > 0 ? (
+                              <span className="inline-flex items-center gap-1 font-semibold text-black">
+                                <Star className="h-3 w-3 fill-[#ed6507] text-[#ed6507]" />
+                                {p.rating.toFixed(1)}
+                                <span className="font-normal text-neutral-400">
+                                  ({p.reviewCount})
+                                </span>
+                              </span>
+                            ) : (
+                              <span
+                                className="text-neutral-300"
+                                aria-label="No ratings yet"
+                              >
+                                —
+                              </span>
+                            )}
                           </td>
                           <td className="py-3 text-right">
                             {p.price === 0 ? (

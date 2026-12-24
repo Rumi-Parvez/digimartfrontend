@@ -99,9 +99,12 @@ export default function ComparePage() {
     products.length > 1
       ? Math.min(...products.map((p) => Number(p.price) || 0))
       : null;
+  const ratedProducts = products.filter(
+    (p) => Number(p.reviewCount) > 0 && Number(p.rating) > 0,
+  );
   const highestRating =
-    products.length > 1
-      ? Math.max(...products.map((p) => Number(p.rating) || 0))
+    products.length > 1 && ratedProducts.length > 0
+      ? Math.max(...ratedProducts.map((p) => Number(p.rating) || 0))
       : null;
   const highestSales =
     products.length > 1
@@ -338,10 +341,19 @@ export default function ComparePage() {
                           Rating
                         </dt>
                         <dd className="mt-0.5 flex items-center gap-1 font-semibold text-black">
-                          <Star className="h-3 w-3 fill-[#ed6507] text-[#ed6507]" />
-                          {product.rating > 0
-                            ? `${product.rating.toFixed(1)} (${product.reviewCount})`
-                            : "New"}
+                          {product.reviewCount > 0 && product.rating > 0 ? (
+                            <>
+                              <Star className="h-3 w-3 fill-[#ed6507] text-[#ed6507]" />
+                              {product.rating.toFixed(1)} ({product.reviewCount})
+                            </>
+                          ) : (
+                            <span
+                              className="font-medium text-neutral-300"
+                              aria-label="No ratings yet"
+                            >
+                              —
+                            </span>
+                          )}
                         </dd>
                       </div>
                       <div className="rounded-xl bg-neutral-50 px-3 py-2">
@@ -534,7 +546,9 @@ export default function ComparePage() {
                               <span className="truncate">
                                 {product.sellerStoreName || product.sellerName}
                               </span>
-                              {product.sellerVerified && <VerifiedBadge size="sm" />}
+                              {product.sellerVerified === true && (
+                                <VerifiedBadge size="sm" />
+                              )}
                             </span>
                             <span className="block truncate text-[11px] text-neutral-500">
                               {product.sellerVerified
@@ -558,15 +572,25 @@ export default function ComparePage() {
                           key={product.id}
                           className={cn(cellClass, isTop && "bg-orange-50/40")}
                         >
-                          <span className="inline-flex items-center gap-1 font-bold text-black">
-                            <Star className="h-3.5 w-3.5 fill-[#ed6507] text-[#ed6507]" />
-                            {product.rating > 0
-                              ? product.rating.toFixed(1)
-                              : "New"}
-                          </span>
-                          <span className="ml-1.5 text-neutral-400">
-                            ({product.reviewCount} reviews)
-                          </span>
+                          {product.reviewCount > 0 && product.rating > 0 ? (
+                            <>
+                              <span className="inline-flex items-center gap-1 font-bold text-black">
+                                <Star className="h-3.5 w-3.5 fill-[#ed6507] text-[#ed6507]" />
+                                {product.rating.toFixed(1)}
+                              </span>
+                              <span className="ml-1.5 text-neutral-400">
+                                ({product.reviewCount}{" "}
+                                {product.reviewCount === 1 ? "review" : "reviews"})
+                              </span>
+                            </>
+                          ) : (
+                            <span
+                              className="font-medium text-neutral-300"
+                              aria-label="No ratings yet"
+                            >
+                              —
+                            </span>
+                          )}
                         </td>
                       );
                     })}

@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Bookmark, GitCompareArrows, ShoppingCart, Star } from "lucide-react";
+import { Bookmark, GitCompareArrows, Package, ShoppingCart, Star } from "lucide-react";
 import { toast } from "sonner";
 
 import defaultAvatar from "@/assets/digimartcherecter/smile-happy.png";
@@ -49,6 +49,9 @@ export function ProductCard({ product }: { product: ProductCardData }) {
     product.discountPrice >= 0 &&
     product.discountPrice < product.regularPrice;
   const thumbnail = product.thumbnail;
+  const reviewCount = Number(product.reviewCount) || 0;
+  const rating = Number(product.rating) || 0;
+  const hasRating = reviewCount > 0 && rating > 0;
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -130,12 +133,9 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           <div
             role="img"
             aria-label={`${product.name} preview unavailable`}
-            className="relative h-full w-full overflow-hidden bg-gradient-to-br from-white via-neutral-100 to-neutral-200"
+            className="flex h-full w-full items-center justify-center bg-neutral-50 text-neutral-300"
           >
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-[linear-gradient(120deg,transparent_25%,rgba(255,255,255,0.85)_48%,transparent_70%)]"
-            />
+            <Package className="h-8 w-8" />
           </div>
         )}
         <div className="absolute left-3 top-3 flex items-center gap-1.5">
@@ -185,7 +185,7 @@ export function ProductCard({ product }: { product: ProductCardData }) {
         </div>
 
         <div className="mt-4 space-y-3 border-t border-neutral-100 pt-3">
-          <div className="flex items-center justify-between text-xs">
+          <div className="flex items-center justify-between gap-2 text-xs">
             <Link
               href={`/creators/${product.sellerId}`}
               className="flex min-w-0 items-center gap-2 hover:text-[#ed6507]"
@@ -203,19 +203,19 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                 <span className="truncate font-medium text-neutral-700">
                   {product.sellerStoreName || product.sellerName}
                 </span>
-                {product.sellerVerified && <VerifiedBadge size="sm" />}
+                {product.sellerVerified === true && <VerifiedBadge size="sm" />}
               </span>
             </Link>
 
-            <div className="flex shrink-0 items-center gap-1 text-neutral-600">
-              <Star className="h-3.5 w-3.5 fill-[#ed6507] text-[#ed6507]" />
-              <span className="font-semibold text-black">
-                {product.rating > 0 ? product.rating.toFixed(1) : "New"}
-              </span>
-              {product.reviewCount > 0 && (
-                <span className="text-neutral-400">({product.reviewCount})</span>
-              )}
-            </div>
+            {hasRating && (
+              <div className="flex shrink-0 items-center gap-1 text-neutral-600">
+                <Star className="h-3.5 w-3.5 fill-[#ed6507] text-[#ed6507]" />
+                <span className="font-semibold text-black">
+                  {rating.toFixed(1)}
+                </span>
+                <span className="text-neutral-400">({reviewCount})</span>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">

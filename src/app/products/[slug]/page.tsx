@@ -211,6 +211,9 @@ export default function ProductDetailPage() {
   });
 
   const product = productQuery.data;
+  const hasRating = Boolean(
+    product && product.reviewCount > 0 && product.rating > 0,
+  );
 
   /* =========================================
      CART MUTATION
@@ -536,10 +539,15 @@ export default function ProductDetailPage() {
           </div>
         </div>
 
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-xs font-semibold text-black">
-          <Star className="h-3.5 w-3.5 fill-[#ed6507] text-[#ed6507]" />
-          {product.rating > 0 ? product.rating.toFixed(1) : "New"}
-        </span>
+        {hasRating && (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-1 text-xs font-semibold text-black">
+            <Star className="h-3.5 w-3.5 fill-[#ed6507] text-[#ed6507]" />
+            {product.rating.toFixed(1)}
+            <span className="font-medium text-neutral-400">
+              ({product.reviewCount})
+            </span>
+          </span>
+        )}
       </div>
 
       {/* OWNERSHIP NOTICE */}
@@ -785,11 +793,11 @@ export default function ProductDetailPage() {
             <span className="truncate">
               {product.sellerStoreName || product.sellerName}
             </span>
-            {product.sellerVerified && <VerifiedBadge size="md" />}
+            {product.sellerVerified === true && <VerifiedBadge size="md" />}
           </p>
           <p className="truncate text-[11px] text-neutral-500">
             {product.sellerStoreName ? `by ${product.sellerName} · ` : ""}
-            {product.sellerVerified ? "Verified creator" : "Creator"}
+            {product.sellerVerified === true ? "Verified creator" : "Creator"}
           </p>
         </div>
       </div>
@@ -932,19 +940,21 @@ export default function ProductDetailPage() {
 
                 {/* QUICK STATS */}
                 <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-y border-neutral-100 py-3 text-xs text-neutral-600">
-                  <a
-                    href="#reviews"
-                    className="inline-flex items-center gap-1.5 transition-colors hover:text-black"
-                  >
-                    <Star className="h-3.5 w-3.5 fill-[#ed6507] text-[#ed6507]" />
-                    <span className="font-bold text-black">
-                      {product.rating > 0 ? product.rating.toFixed(1) : "New"}
-                    </span>
-                    <span className="text-neutral-500">
-                      ({product.reviewCount} review
-                      {product.reviewCount === 1 ? "" : "s"})
-                    </span>
-                  </a>
+                  {hasRating && (
+                    <a
+                      href="#reviews"
+                      className="inline-flex items-center gap-1.5 transition-colors hover:text-black"
+                    >
+                      <Star className="h-3.5 w-3.5 fill-[#ed6507] text-[#ed6507]" />
+                      <span className="font-bold text-black">
+                        {product.rating.toFixed(1)}
+                      </span>
+                      <span className="text-neutral-500">
+                        ({product.reviewCount} review
+                        {product.reviewCount === 1 ? "" : "s"})
+                      </span>
+                    </a>
+                  )}
 
                   <span className="inline-flex items-center gap-1.5">
                     <Download className="h-3.5 w-3.5 text-neutral-400" />
@@ -1194,16 +1204,18 @@ export default function ProductDetailPage() {
                         </p>
                       </div>
 
-                      <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-sm font-bold text-black">
-                        <Star className="h-4 w-4 fill-[#ed6507] text-[#ed6507]" />
-                        <span>
-                          {reviewsQuery.data?.summary.average?.toFixed(1) ||
-                            "0.0"}
-                        </span>
-                        <span className="font-medium text-neutral-400">
-                          ({reviewsQuery.data?.summary.count || 0})
-                        </span>
-                      </div>
+                      {(reviewsQuery.data?.summary.count || 0) > 0 &&
+                        (reviewsQuery.data?.summary.average || 0) > 0 && (
+                          <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-sm font-bold text-black">
+                            <Star className="h-4 w-4 fill-[#ed6507] text-[#ed6507]" />
+                            <span>
+                              {reviewsQuery.data?.summary.average?.toFixed(1)}
+                            </span>
+                            <span className="font-medium text-neutral-400">
+                              ({reviewsQuery.data?.summary.count || 0})
+                            </span>
+                          </div>
+                        )}
                     </div>
 
                     {isAuthenticated && role === "buyer" && (
