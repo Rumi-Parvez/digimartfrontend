@@ -40,7 +40,6 @@ const NAV_LINKS = [
   { label: "Home", href: "/" },
   { label: "Explore", href: "/products" },
   { label: "Creators", href: "/creators" },
-  { label: "Verification", href: "/verification" },
   { label: "Blog", href: "/blog" },
   { label: "Become a Seller", href: "/become-seller" },
 ];
