@@ -74,7 +74,7 @@ export default function CreatorsPage() {
       <main className="w-full flex-1">
        
         {/* Search + filters */}
-        <section className="w-full mt-1.5 md:mt-2 px-5 sm:px-8 lg:px-12 xl:px-16">
+        <section className="w-full mt-2 md:mt-3 px-5 sm:px-8 lg:px-12 xl:px-16">
           <div className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-[#fafafa] p-4 sm:flex-row sm:items-center sm:justify-between">
             <form
               onSubmit={submitSearch}
@@ -342,39 +342,7 @@ export default function CreatorsPage() {
           )}
         </section>
 
-        {/* CTA strip */}
-        <section className="w-full px-5 pb-16 sm:px-8 lg:px-12 xl:px-16">
-          <div className="flex flex-col items-start justify-between gap-5 rounded-3xl border border-neutral-200 bg-[#fafafa] p-6 sm:p-8 md:flex-row md:items-center">
-            <div className="max-w-2xl">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#ed6507]">
-                Selling on DigiMart?
-              </p>
-              <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-black">
-                Stand out with the orange verified badge
-              </h2>
-              <p className="mt-1.5 text-sm leading-relaxed text-neutral-600">
-                Submit your identity and business details from your seller dashboard. Once an admin
-                approves your request, the badge appears on your storefront and every product you
-                publish.
-              </p>
-            </div>
-            <div className="flex shrink-0 flex-wrap gap-3">
-              <Link
-                href="/dashboard/seller/verification"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#ed6507] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#d95804]"
-              >
-                <span>Get verified</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/verification"
-                className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-5 py-2.5 text-sm font-semibold text-black transition-colors hover:border-[#ed6507] hover:text-[#ed6507]"
-              >
-                <span>Learn more</span>
-              </Link>
-            </div>
-          </div>
-        </section>
+      
       </main>
 
       <Footer />
