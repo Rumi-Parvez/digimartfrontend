@@ -74,7 +74,7 @@ export default function CreatorsPage() {
       <main className="w-full flex-1">
        
         {/* Search + filters */}
-        <section className="w-full px-5 sm:px-8 lg:px-12 xl:px-16">
+        <section className="w-full mt-1.5 md:mt-2 px-5 sm:px-8 lg:px-12 xl:px-16">
           <div className="flex flex-col gap-4 rounded-2xl border border-neutral-200 bg-[#fafafa] p-4 sm:flex-row sm:items-center sm:justify-between">
             <form
               onSubmit={submitSearch}
