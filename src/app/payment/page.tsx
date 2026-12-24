@@ -14,10 +14,12 @@ import {
   CheckCircle2,
   ChevronRight,
   Download,
+  Loader2,
   Lock,
   Package,
   RefreshCw,
   ShieldCheck,
+  TicketPercent,
 } from "lucide-react";
 import { toast } from "sonner";
 import { api, ApiResponse, getErrorMessage } from "@/lib/api";
@@ -68,6 +70,8 @@ interface OrderDetail {
   items: OrderItem[];
   subtotal: number;
   discountTotal: number;
+  couponCode?: string | null;
+  couponDiscount?: number;
   totalAmount: number;
   currency: string;
   status: string;
@@ -154,6 +158,8 @@ function PaymentContent() {
   const { user, role, isAuthenticated, isLoading: authLoading } = useCurrentUser();
   const [redirecting, setRedirecting] = useState(false);
   const [selectedGateway, setSelectedGateway] = useState<PaymentGatewayId | null>(null);
+  const [couponInput, setCouponInput] = useState("");
+  const [couponError, setCouponError] = useState<string | null>(null);
 
   const configQuery = useQuery({
     queryKey: ["payments", "config"],
@@ -273,6 +279,45 @@ function PaymentContent() {
     onError: (err) => {
       setRedirecting(false);
       toast.error(getErrorMessage(err, "Could not start checkout. Please try again."));
+    },
+  });
+
+  const couponMutation = useMutation({
+    mutationFn: async (input: { orderId: string; couponCode: string | null }) => {
+      const res = await api.patch<
+        ApiResponse<OrderDetail & { settledFree?: boolean }>
+      >(`/orders/${encodeURIComponent(input.orderId)}/coupon`, {
+        couponCode: input.couponCode,
+      });
+      return res.data.data;
+    },
+    onSuccess: (updatedOrder, variables) => {
+      setCouponError(null);
+      queryClient.setQueryData(["orders", "detail", updatedOrder.orderId], updatedOrder);
+      void queryClient.invalidateQueries({ queryKey: ["orders", "me"] });
+      void queryClient.invalidateQueries({ queryKey: ["buyer"] });
+      if (variables.couponCode) {
+        setCouponInput(updatedOrder.couponCode || "");
+        if (updatedOrder.settledFree || (updatedOrder.status === "paid" && updatedOrder.totalAmount <= 0)) {
+          toast.success(`Coupon ${updatedOrder.couponCode} applied — your order is now free!`);
+          router.replace(
+            paymentResultHref("success", updatedOrder.orderId, { gateway: "free" }),
+            { scroll: false },
+          );
+          return;
+        }
+        toast.success(
+          `Coupon ${updatedOrder.couponCode} applied — saved $${Number(updatedOrder.couponDiscount || 0).toFixed(2)}`,
+        );
+      } else {
+        setCouponInput("");
+        toast.success("Coupon removed from order");
+      }
+    },
+    onError: (err) => {
+      const msg = getErrorMessage(err, "Could not apply coupon code.");
+      setCouponError(msg);
+      toast.error(msg);
     },
   });
 
@@ -656,13 +701,20 @@ function PaymentContent() {
           </div>
 
           <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-black">
                 Purchased items ({order.items.length})
               </h3>
-              <span className="text-xs font-semibold text-black">
-                {formatMoney(order.totalAmount, order.currency || "USD")}
-              </span>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {order.couponCode && (
+                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                    Coupon {order.couponCode} (-${Number(order.couponDiscount || 0).toFixed(2)})
+                  </span>
+                )}
+                <span className="font-semibold text-black">
+                  {formatMoney(order.totalAmount, order.currency || "USD")}
+                </span>
+              </div>
             </div>
             <div className="mt-3 space-y-2">
               {order.items.map((item) => (
@@ -1066,6 +1118,68 @@ function PaymentContent() {
                   ))}
                 </div>
 
+                {/* Promo / Coupon code (works for both single-product and multi-product orders) */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const code = couponInput.trim();
+                    if (code.length < 2 || !order) return;
+                    couponMutation.mutate({ orderId: order.orderId, couponCode: code });
+                  }}
+                  className="space-y-2 border-t border-neutral-200 pt-4"
+                >
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
+                    <TicketPercent className="h-3.5 w-3.5 text-[#ed6507]" />
+                    Promo Code
+                  </p>
+                  {order.couponCode ? (
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs">
+                      <span className="flex min-w-0 items-center gap-1.5 font-semibold text-emerald-700">
+                        <TicketPercent className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">
+                          {order.couponCode} (-${Number(order.couponDiscount || 0).toFixed(2)})
+                        </span>
+                      </span>
+                      <button
+                        type="button"
+                        disabled={couponMutation.isPending || isBusy}
+                        onClick={() =>
+                          couponMutation.mutate({ orderId: order.orderId, couponCode: null })
+                        }
+                        className="shrink-0 text-[11px] font-semibold text-emerald-700 hover:underline disabled:opacity-50"
+                      >
+                        {couponMutation.isPending ? "Removing…" : "Remove"}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2">
+                      <input
+                        value={couponInput}
+                        onChange={(e) => {
+                          setCouponInput(e.target.value.toUpperCase());
+                          setCouponError(null);
+                        }}
+                        placeholder="Enter coupon code"
+                        maxLength={32}
+                        aria-label="Coupon code"
+                        disabled={couponMutation.isPending || isBusy}
+                        className="h-9 min-w-0 flex-1 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-medium uppercase text-black outline-none placeholder:normal-case placeholder:text-neutral-400 focus:border-[#ed6507] disabled:bg-neutral-50"
+                      />
+                      <button
+                        type="submit"
+                        disabled={couponMutation.isPending || isBusy || couponInput.trim().length < 2}
+                        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-semibold text-black transition-colors hover:border-[#ed6507] hover:text-[#ed6507] disabled:opacity-50"
+                      >
+                        {couponMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        Apply
+                      </button>
+                    </div>
+                  )}
+                  {couponError && !order.couponCode && (
+                    <p className="text-[11px] text-red-600">{couponError}</p>
+                  )}
+                </form>
+
                 {/* Real server totals */}
                 <div className="space-y-2 border-y border-neutral-200 py-4 text-xs">
                   <div className="flex justify-between">
@@ -1074,12 +1188,28 @@ function PaymentContent() {
                       ${order.subtotal.toFixed(2)}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-neutral-500">Discount</span>
-                    <span className="font-semibold text-emerald-700">
-                      -${order.discountTotal.toFixed(2)}
-                    </span>
-                  </div>
+                  {Math.max(0, order.discountTotal - (order.couponDiscount || 0)) > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-neutral-500">Product Discount</span>
+                      <span className="font-semibold text-emerald-700">
+                        -${Math.max(0, order.discountTotal - (order.couponDiscount || 0)).toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                  {order.couponCode && (
+                    <div className="flex justify-between">
+                      <span className="text-neutral-500">Coupon ({order.couponCode})</span>
+                      <span className="font-semibold text-emerald-700">
+                        -${Number(order.couponDiscount || 0).toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                  {!order.couponCode && order.discountTotal === 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-neutral-500">Discount</span>
+                      <span className="font-semibold text-emerald-700">-$0.00</span>
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <span className="text-neutral-500">Currency</span>
                     <span className="font-semibold text-black">{order.currency || "USD"}</span>
@@ -1117,7 +1247,7 @@ function PaymentContent() {
                 <div className="space-y-2.5">
                   <button
                     type="button"
-                    disabled={isBusy || !canStartPayment}
+                    disabled={isBusy || couponMutation.isPending || !canStartPayment}
                     onClick={() =>
                       checkoutMutation.mutate({
                         orderId: order.orderId,
