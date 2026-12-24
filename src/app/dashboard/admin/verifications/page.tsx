@@ -14,6 +14,7 @@ import { toast } from "sonner";
 
 import { api, ApiResponse, getErrorMessage } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { cn } from "@/lib/utils";
 
 interface VerificationItem {
@@ -64,8 +65,8 @@ function formatDateTime(value?: string | null) {
 function StatusChip({ status }: { status: VerificationItem["status"] }) {
   if (status === "approved") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700">
-        <BadgeCheck className="h-3 w-3" />
+      <span className="inline-flex items-center gap-1 rounded-full border border-[#ed6507]/25 bg-[#ed6507]/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#ed6507]">
+        <VerifiedBadge size="xs" label="Approved verification" />
         Approved
       </span>
     );
@@ -229,8 +230,9 @@ export default function AdminVerificationsPage() {
                         )}
                       >
                         <td className="py-3">
-                          <p className="font-semibold text-black">
-                            {item.storeName || item.name}
+                          <p className="flex items-center gap-1.5 font-semibold text-black">
+                            <span className="truncate">{item.storeName || item.name}</span>
+                            {item.sellerVerified && <VerifiedBadge size="xs" />}
                           </p>
                           <p className="text-[11px] text-neutral-400">{item.email}</p>
                         </td>
@@ -264,8 +266,9 @@ export default function AdminVerificationsPage() {
               <div className="space-y-5">
                 <div className="flex items-start justify-between gap-3 border-b border-neutral-200 pb-3">
                   <div>
-                    <h3 className="text-base font-bold text-black">
-                      {selected.storeName || selected.name}
+                    <h3 className="flex items-center gap-1.5 text-base font-bold text-black">
+                      <span>{selected.storeName || selected.name}</span>
+                      {selected.sellerVerified && <VerifiedBadge size="sm" />}
                     </h3>
                     <p className="text-xs text-neutral-500">
                       {selected.name} · {selected.email}

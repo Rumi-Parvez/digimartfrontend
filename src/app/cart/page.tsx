@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { api, ApiResponse, getErrorMessage } from "@/lib/api";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { paymentResultHref } from "@/lib/payment-gateways";
 
 interface CartItem {
@@ -20,6 +21,7 @@ interface CartItem {
   category: string;
   fileType: string;
   sellerName: string;
+  sellerVerified?: boolean;
   regularPrice: number;
   unitPrice: number;
 }
@@ -258,8 +260,11 @@ export default function CartPage() {
                       >
                         {item.name}
                       </Link>
-                      <p className="mt-0.5 text-xs text-neutral-500">
-                        {item.category} · {item.fileType.toUpperCase()} · by {item.sellerName}
+                      <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-1 text-xs text-neutral-500">
+                        <span>
+                          {item.category} · {item.fileType.toUpperCase()} · by {item.sellerName}
+                        </span>
+                        {item.sellerVerified && <VerifiedBadge size="xs" />}
                       </p>
                     </div>
                   </div>

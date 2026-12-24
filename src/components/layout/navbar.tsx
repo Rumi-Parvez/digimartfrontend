@@ -40,6 +40,7 @@ const NAV_LINKS = [
   { label: "Home", href: "/" },
   { label: "Explore", href: "/products" },
   { label: "Creators", href: "/creators" },
+  { label: "Verification", href: "/verification" },
   { label: "Blog", href: "/blog" },
   { label: "Become a Seller", href: "/become-seller" },
 ];
@@ -135,7 +136,7 @@ export function Navbar() {
           {/* Desktop Navigation */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden items-center gap-1 lg:flex"
+            className="hidden items-center gap-0.5 xl:flex"
           >
             {NAV_LINKS.map((item) => {
               const active = isLinkActive(item.href);
@@ -144,7 +145,7 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
+                    "rounded-full px-2.5 py-2 text-[13px] font-medium transition-colors 2xl:px-3.5 2xl:text-sm",
                     active
                       ? "bg-[#ed6507]/10 text-[#ed6507]"
                       : "text-neutral-600 hover:bg-neutral-100 hover:text-black",
@@ -159,7 +160,7 @@ export function Navbar() {
             <DropdownMenu open={categoriesOpen} onOpenChange={setCategoriesOpen}>
               <DropdownMenuTrigger
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium outline-none transition-colors",
+                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-[13px] font-medium outline-none transition-colors 2xl:px-3.5 2xl:text-sm",
                   categoriesOpen || pathname.startsWith("/categories")
                     ? "bg-[#ed6507]/10 text-[#ed6507]"
                     : "text-neutral-600 hover:bg-neutral-100 hover:text-black",
@@ -217,7 +218,7 @@ export function Navbar() {
               <Link
                 href={dashboardHref}
                 className={cn(
-                  "rounded-full px-3.5 py-2 text-sm font-medium transition-colors",
+                  "rounded-full px-2.5 py-2 text-[13px] font-medium transition-colors 2xl:px-3.5 2xl:text-sm",
                   pathname.startsWith("/dashboard")
                     ? "bg-[#ed6507]/10 text-[#ed6507]"
                     : "text-neutral-600 hover:bg-neutral-100 hover:text-black",
@@ -307,10 +308,10 @@ export function Navbar() {
                         className="object-cover"
                       />
                     </span>
-                    <span className="hidden max-w-[110px] truncate text-xs font-semibold text-neutral-900 xl:block">
+                    <span className="hidden max-w-[110px] truncate text-xs font-semibold text-neutral-900 2xl:block">
                       {user.name}
                     </span>
-                    <span className="hidden rounded-full bg-[#ed6507]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#ed6507] sm:inline-block">
+                    <span className="hidden rounded-full bg-[#ed6507]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#ed6507] 2xl:inline-block">
                       {role}
                     </span>
                     <ChevronDown className="hidden h-3.5 w-3.5 text-neutral-500 sm:block" />
@@ -422,7 +423,7 @@ export function Navbar() {
               aria-label={mobileOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileOpen}
               aria-controls="mobile-primary-nav"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-800 transition-colors hover:bg-neutral-100 lg:hidden"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full text-neutral-800 transition-colors hover:bg-neutral-100 xl:hidden"
             >
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -433,7 +434,7 @@ export function Navbar() {
         {mobileOpen && (
           <div
             id="mobile-primary-nav"
-            className="border-t border-neutral-100 bg-white pb-4 pt-3 lg:hidden"
+            className="border-t border-neutral-100 bg-white pb-4 pt-3 xl:hidden"
           >
             <nav aria-label="Mobile Navigation" className="flex flex-col gap-1">
               {NAV_LINKS.map((item) => {

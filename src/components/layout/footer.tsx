@@ -26,6 +26,7 @@ const FOOTER_GROUPS = [
       { label: "Categories", href: "/categories" },
       { label: "Features", href: "/features" },
       { label: "Top Creators", href: "/creators" },
+      { label: "Seller Verification", href: "/verification" },
       { label: "Become a Seller", href: "/become-seller" },
     ],
   },

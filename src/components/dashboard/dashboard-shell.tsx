@@ -70,6 +70,7 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
     { label: "Overview", href: "/dashboard/seller", icon: LayoutDashboard },
     { label: "Darwin AI", href: "/chat", icon: Sparkles },
     { label: "My Products", href: "/dashboard/seller/products", icon: Package },
+    { label: "Verification", href: "/dashboard/seller/verification", icon: BadgeCheck },
     { label: "Sales", href: "/dashboard/seller/sales", icon: TrendingUp },
     { label: "Earnings", href: "/dashboard/seller/earnings", icon: DollarSign },
     { label: "Blogs", href: "/dashboard/seller/blogs", icon: BookOpen },

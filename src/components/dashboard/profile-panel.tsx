@@ -12,6 +12,7 @@ import defaultAvatar from "@/assets/digimartcherecter/smile-happy.png";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { api, getErrorMessage } from "@/lib/api";
 import { CopyButton } from "@/components/shared/copy-button";
+import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -125,9 +126,7 @@ export function ProfilePanel() {
           <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
             <StatusBadge status={user.role} />
             {user.role === "seller" && user.sellerVerified && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
-                Verified Seller
-              </span>
+              <VerifiedBadge withLabel size="sm" label="Verified Seller" />
             )}
           </div>
         </div>

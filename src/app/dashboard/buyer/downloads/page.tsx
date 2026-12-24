@@ -6,6 +6,7 @@ import { Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, ApiResponse, getErrorMessage } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import { VerifiedBadge } from "@/components/shared/verified-badge";
 
 interface DownloadItem {
   orderId: string;
@@ -14,6 +15,7 @@ interface DownloadItem {
   slug?: string | null;
   thumbnail?: string | null;
   sellerName?: string | null;
+  sellerVerified?: boolean;
   fileName?: string | null;
   fileType?: string | null;
   fileSize?: number | null;
@@ -87,9 +89,13 @@ export default function BuyerDownloadsPage() {
               >
                 <div>
                   <p className="text-sm font-semibold text-black">{item.name}</p>
-                  <p className="text-xs text-neutral-500">
-                    Order <span className="font-mono">{item.orderId}</span> · Downloaded{" "}
-                    {item.downloadCount} time(s)
+                  <p className="flex flex-wrap items-center gap-1 text-xs text-neutral-500">
+                    <span>
+                      {item.sellerName ? `by ${item.sellerName} · ` : ""}
+                      Order <span className="font-mono">{item.orderId}</span> · Downloaded{" "}
+                      {item.downloadCount} time(s)
+                    </span>
+                    {item.sellerName && item.sellerVerified && <VerifiedBadge size="xs" />}
                   </p>
                 </div>
                 <button

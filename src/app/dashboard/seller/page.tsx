@@ -21,6 +21,7 @@ import { DollarSign, Package, Star, TrendingUp } from "lucide-react";
 import { api, ApiResponse } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { VerificationCallout } from "@/components/dashboard/verification-callout";
 
 interface SellerOverviewData {
   products: {
@@ -107,6 +108,7 @@ export default function SellerOverviewPage() {
         </div>
       ) : (
         <div className="space-y-6">
+          <VerificationCallout />
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className="glass-panel rounded-2xl p-5">
               <div className="flex items-center justify-between">

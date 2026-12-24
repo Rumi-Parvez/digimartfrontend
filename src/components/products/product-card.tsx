@@ -9,6 +9,7 @@ import { Bookmark, GitCompareArrows, ShoppingCart, Star } from "lucide-react";
 import { toast } from "sonner";
 
 import defaultAvatar from "@/assets/digimartcherecter/smile-happy.png";
+import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { api, getErrorMessage } from "@/lib/api";
 import { toggleCompare, useCompare } from "@/lib/compare";
@@ -28,6 +29,8 @@ export interface ProductCardData {
   sellerId: string;
   sellerName: string;
   sellerImage?: string | null;
+  sellerVerified?: boolean;
+  sellerStoreName?: string | null;
   rating: number;
   reviewCount: number;
   totalSales: number;
@@ -196,8 +199,11 @@ export function ProductCard({ product }: { product: ProductCardData }) {
                   className="object-cover"
                 />
               </span>
-              <span className="truncate font-medium text-neutral-700">
-                {product.sellerName}
+              <span className="flex min-w-0 items-center gap-1">
+                <span className="truncate font-medium text-neutral-700">
+                  {product.sellerStoreName || product.sellerName}
+                </span>
+                {product.sellerVerified && <VerifiedBadge size="sm" />}
               </span>
             </Link>
 

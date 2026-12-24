@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bookmark, Loader2, Package, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import defaultAvatar from "@/assets/digimartcherecter/smile-happy.png";
+import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { api, ApiResponse, getErrorMessage } from "@/lib/api";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -25,6 +26,8 @@ interface SavedItem {
   fileType: string;
   sellerName: string;
   sellerImage?: string | null;
+  sellerVerified?: boolean;
+  sellerStoreName?: string | null;
   rating: number;
   reviewCount: number;
   totalSales: number;
@@ -194,7 +197,12 @@ export default function BuyerSavedPage() {
                         />
                       )}
                     </span>
-                    <span className="truncate">{item.sellerName}</span>
+                    <span className="inline-flex min-w-0 items-center gap-1">
+                      <span className="truncate">
+                        {item.sellerStoreName || item.sellerName}
+                      </span>
+                      {item.sellerVerified && <VerifiedBadge size="xs" />}
+                    </span>
                     <span>·</span>
                     <span className="inline-flex shrink-0 items-center gap-0.5">
                       <Star className="h-3 w-3 fill-[#ed6507] text-[#ed6507]" />

@@ -29,6 +29,7 @@ import { toast } from "sonner";
 import { api, ApiResponse, getErrorMessage } from "@/lib/api";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { CopyButton } from "@/components/shared/copy-button";
+import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { cn } from "@/lib/utils";
 import {
   formatMoney,
@@ -43,6 +44,7 @@ interface OrderItem {
   slug?: string | null;
   thumbnail?: string | null;
   sellerName?: string | null;
+  sellerVerified?: boolean;
   unitPrice: number;
   fileType?: string | null;
   fileSize?: string | null;
@@ -236,8 +238,11 @@ function OrderSummary({ order }: { order: OrderDetail }) {
               </div>
               <div className="min-w-0">
                 <p className="truncate text-xs font-bold text-black">{item.name}</p>
-                <p className="truncate text-[11px] text-neutral-500">
-                  {[item.fileType?.toUpperCase(), item.sellerName].filter(Boolean).join(" · ")}
+                <p className="flex min-w-0 items-center gap-1 truncate text-[11px] text-neutral-500">
+                  <span className="truncate">
+                    {[item.fileType?.toUpperCase(), item.sellerName].filter(Boolean).join(" · ")}
+                  </span>
+                  {item.sellerVerified && item.sellerName && <VerifiedBadge size="xs" />}
                 </p>
               </div>
             </div>
@@ -828,10 +833,15 @@ export function PaymentResultDialog({
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-black">{item.name}</p>
-                        <p className="mt-0.5 truncate text-[11px] text-neutral-500">
-                          {[item.fileType?.toUpperCase(), item.fileSize, item.sellerName]
-                            .filter(Boolean)
-                            .join(" · ")}
+                        <p className="mt-0.5 flex min-w-0 items-center gap-1 truncate text-[11px] text-neutral-500">
+                          <span className="truncate">
+                            {[item.fileType?.toUpperCase(), item.fileSize, item.sellerName]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                          {item.sellerVerified && item.sellerName && (
+                            <VerifiedBadge size="xs" />
+                          )}
                         </p>
                       </div>
                     </div>

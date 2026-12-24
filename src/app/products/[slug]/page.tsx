@@ -9,7 +9,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
-  BadgeCheck,
   Bookmark,
   Check,
   CheckCircle2,
@@ -35,6 +34,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { MotionReveal } from "@/components/shared/motion-reveal";
 import { SharePanel } from "@/components/shared/share-panel";
+import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { Textarea } from "@/components/ui/textarea";
 import { paymentResultHref } from "@/lib/payment-gateways";
 import { cn } from "@/lib/utils";
@@ -785,9 +785,7 @@ export default function ProductDetailPage() {
             <span className="truncate">
               {product.sellerStoreName || product.sellerName}
             </span>
-            {product.sellerVerified && (
-              <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#ed6507]" />
-            )}
+            {product.sellerVerified && <VerifiedBadge size="md" />}
           </p>
           <p className="truncate text-[11px] text-neutral-500">
             {product.sellerStoreName ? `by ${product.sellerName} · ` : ""}

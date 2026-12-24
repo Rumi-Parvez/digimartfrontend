@@ -25,6 +25,7 @@ import { useCurrentUser } from "@/hooks/use-current-user";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { CopyButton } from "@/components/shared/copy-button";
 import { MotionReveal } from "@/components/shared/motion-reveal";
 import { PaymentResultDialog } from "@/components/payment/payment-result-dialog";
@@ -51,6 +52,7 @@ interface OrderItem {
   slug?: string | null;
   thumbnail?: string | null;
   sellerName?: string | null;
+  sellerVerified?: boolean;
   regularPrice: number;
   discountPrice?: number | null;
   unitPrice: number;
@@ -686,9 +688,14 @@ function PaymentContent() {
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-xs font-bold text-black">{item.name}</p>
-                      <p className="truncate text-[11px] text-neutral-500">
-                        {item.fileType?.toUpperCase() || "ASSET"}
-                        {item.sellerName ? ` · by ${item.sellerName}` : ""}
+                      <p className="flex min-w-0 items-center gap-1 truncate text-[11px] text-neutral-500">
+                        <span className="truncate">
+                          {item.fileType?.toUpperCase() || "ASSET"}
+                          {item.sellerName ? ` · by ${item.sellerName}` : ""}
+                        </span>
+                        {item.sellerVerified && item.sellerName && (
+                          <VerifiedBadge size="xs" />
+                        )}
                       </p>
                     </div>
                   </div>
@@ -1041,9 +1048,14 @@ function PaymentContent() {
                         </div>
                         <div className="min-w-0">
                           <p className="truncate text-xs font-bold text-black">{item.name}</p>
-                          <p className="truncate text-[11px] text-neutral-500">
-                            {item.fileType?.toUpperCase() || "ASSET"}
-                            {item.sellerName ? ` · by ${item.sellerName}` : ""}
+                          <p className="flex min-w-0 items-center gap-1 truncate text-[11px] text-neutral-500">
+                            <span className="truncate">
+                              {item.fileType?.toUpperCase() || "ASSET"}
+                              {item.sellerName ? ` · by ${item.sellerName}` : ""}
+                            </span>
+                            {item.sellerVerified && item.sellerName && (
+                              <VerifiedBadge size="xs" />
+                            )}
                           </p>
                         </div>
                       </div>

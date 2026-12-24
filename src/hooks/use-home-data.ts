@@ -10,6 +10,7 @@ export interface FeaturedCreatorData {
   image?: string | null;
   storeName?: string | null;
   bio?: string | null;
+  verified?: boolean;
   productsCount: number;
   totalSales: number;
   avgRating: number;

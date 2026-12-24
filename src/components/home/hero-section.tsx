@@ -30,6 +30,7 @@ import logoIcon from "@/assets/logos/digimartpnglogojust.png";
 import { useHomeData } from "@/hooks/use-home-data";
 import { api, ApiResponse } from "@/lib/api";
 import { ProductCardData } from "@/components/products/product-card";
+import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { DarwinAiSearch } from "@/components/home/darwin-ai-search";
 
 const ECOSYSTEM_STACK = [
@@ -402,8 +403,9 @@ export function HeroSection() {
                                 <p className="truncate font-semibold text-black">
                                   {p.name}
                                 </p>
-                                <p className="truncate text-[10px] text-neutral-400">
-                                  by {p.sellerName}
+                                <p className="flex min-w-0 items-center gap-1 truncate text-[10px] text-neutral-400">
+                                  <span className="truncate">by {p.sellerName}</span>
+                                  {p.sellerVerified && <VerifiedBadge size="xs" />}
                                 </p>
                               </div>
                             </div>

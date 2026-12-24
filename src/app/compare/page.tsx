@@ -6,7 +6,6 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   ArrowLeft,
-  BadgeCheck,
   Calendar,
   Check,
   FileType2,
@@ -33,6 +32,7 @@ import {
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { cn } from "@/lib/utils";
 
 interface CompareProduct {
@@ -534,9 +534,7 @@ export default function ComparePage() {
                               <span className="truncate">
                                 {product.sellerStoreName || product.sellerName}
                               </span>
-                              {product.sellerVerified && (
-                                <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#ed6507]" />
-                              )}
+                              {product.sellerVerified && <VerifiedBadge size="sm" />}
                             </span>
                             <span className="block truncate text-[11px] text-neutral-500">
                               {product.sellerVerified
